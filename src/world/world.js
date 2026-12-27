@@ -8,7 +8,7 @@ import { MATS, ROUGH } from './materials.js';
 import { loadProps, stones, trees } from './props.js';
 import { packAtlas, AW, PROBE, SUN } from './atlas.js';
 import { U, NO_IBL_DIFFUSE, HAZE, VARY, CUT, CUT_PARS } from '../lighting.js';
-import { T as TIER } from '../tier.js';
+import { T as TIER, folder } from '../tier.js';
 
 const OUT = new Set([
   'brick',
@@ -364,7 +364,7 @@ export async function loadWorld(scene, renderer, progress = () => {}) {
     (T[n] ??= (() => {
       const t = new THREE.Texture();
       wait.push(
-        tl.loadAsync(TIER.base + 'tex/' + n).then(x => {
+        tl.loadAsync(folder(TIER.base + 'tex') + n).then(x => {
           t.image = x.image;
           t.needsUpdate = true;
         }),
@@ -374,13 +374,13 @@ export async function loadWorld(scene, renderer, progress = () => {}) {
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     })());
-  const bin = f => fetch('./bake/' + f).then(r => r.arrayBuffer());
+  const bin = f => fetch(folder('bake') + f).then(r => r.arrayBuffer());
   const [lm, vb, pb, meta, sky, seen] = await Promise.all([
     bin('lightmap.bin'),
     bin('verts.bin'),
     bin('probes.bin'),
-    fetch('./bake/meta.json').then(r => r.json()),
-    new HDRLoader().loadAsync(TIER.base + 'tex/sky.hdr'),
+    fetch(folder('bake') + 'meta.json').then(r => r.json()),
+    new HDRLoader().loadAsync(folder(TIER.base + 'tex') + 'sky.hdr'),
     bin('near.bin').catch(() => null),
   ]);
   progress(0.5);

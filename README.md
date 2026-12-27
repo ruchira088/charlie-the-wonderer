@@ -2,7 +2,7 @@
 
 A realistic 3D game where you play as Charlie, a small white fluffy dog, and wander around his own house. It runs in the browser on a computer or an iPhone.
 
-<img src="public/start.jpg" alt="Charlie on the lawn in his red jumper" width="480">
+<img src="src/start.jpg" alt="Charlie on the lawn in his red jumper" width="480">
 
 Charlie is modelled on his photos and videos, and the house on its floorplan, listing photos and a walk-through video.
 
@@ -47,6 +47,21 @@ For the full screen, tap Share, then Add to Home Screen.
 | H              | show or hide the controls |
 
 Drag to look around and scroll to move closer or further away. On a phone, use the stick and the buttons.
+
+## Deploying
+
+Pushing to `main` runs [the pipeline](.github/workflows/build-pipeline.yml): it checks and builds the game, uploads it to S3, then deploys it to `charlie.ruchij.com`. Other branches are only checked and built.
+
+To deploy by hand, with AWS credentials set up and everything committed:
+
+```sh
+npm ci && npm run charlie && npm run phone-files && npm run build
+ansible-playbook playbooks/s3-upload.yml
+cd cdk-deploy && npm ci
+npm run deploy
+```
+
+The site is an S3 bucket behind CloudFront, made by [react-app-cdk-deploy](https://github.com/ruchira088/react-app-cdk-deploy).
 
 ## How it is made
 

@@ -6,7 +6,7 @@ import { OCC_GLSL } from './world.js';
 import { U, NO_IBL_DIFFUSE, HAZE, CUT, CUT_PARS } from '../lighting.js';
 import { SUN } from './atlas.js';
 import { growTree, TREE } from './trees.js';
-import { T as TIER } from '../tier.js';
+import { T as TIER, folder } from '../tier.js';
 
 const FAR = /othonna|searsia/,
   K1 = /pear|maple|gum/;
@@ -141,7 +141,7 @@ export async function loadProps(list, scene, renderer, ambient, cast, envs) {
   const loader = new GLTFLoader();
   await Promise.all(
     Object.entries(by).map(async ([id, picks]) => {
-      const g = await loader.loadAsync(`${TIER.base}props/${id}/${id}.gltf`),
+      const g = await loader.loadAsync(`${folder(TIER.base + 'props')}${id}/${id}.gltf`),
         seen = new Map();
       g.scene.updateMatrixWorld(true);
       for (const [pick, all] of Object.entries(picks)) {

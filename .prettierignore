@@ -4,3 +4,8 @@ public/
 package-lock.json
 src/world/soft-data.js
 src/world/solids.js
+
+# CDK output
+cdk-deploy/cdk.out/
+# the zip that goes to S3
+build/

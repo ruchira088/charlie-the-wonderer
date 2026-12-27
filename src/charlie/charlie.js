@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { BONES, HEAD } from './rig.js';
 import { charlieLit, U } from '../lighting.js';
 import { makeFur, HAIR } from './fur.js';
-import { T } from '../tier.js';
+import { T, folder } from '../tier.js';
 
-export async function loadCharlie(base = T.base + 'charlie/') {
+export async function loadCharlie(base = folder(T.base + 'charlie')) {
   const [meta, bin] = await Promise.all([
     fetch(base + 'charlie.json').then(r => r.json()),
     fetch(base + 'charlie.bin').then(r => r.arrayBuffer()),

@@ -14,3 +14,6 @@ __pycache__/
 public/charlie/
 # npm run phone-files (npm run phone does this by itself when needed)
 public/phone/
+
+# The zip that goes to S3
+build/

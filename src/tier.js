@@ -35,7 +35,7 @@ export const SLIM = PHONE && (Q.has('slim') || Date.now() - (store.get('charlie-
 
 export const T = PHONE
   ? {
-      base: './phone/',
+      base: 'phone/',
       aniso: 4,
       shells: 10,
       stones: 3500,
@@ -65,7 +65,7 @@ export const T = PHONE
       ].slice(SLIM ? 2 : 0), // sharpness of the picture, share of the hairs
     }
   : {
-      base: './',
+      base: '',
       aniso: 16,
       shells: 18,
       stones: 9000,
@@ -86,6 +86,10 @@ export const T = PHONE
         [600, 0.03, 0.0036, 2],
       ],
     };
+
+/** Where a folder of game files lives. The website's copy has fingerprinted names, see vite.config.js. */
+const FOLDERS = typeof __FOLDERS__ === 'undefined' ? {} : __FOLDERS__;
+export const folder = name => `./${FOLDERS[name] ?? name}/`;
 
 /**
  * Everything is held twice, once for the page and once for the graphics chip. A phone can't spare that: let go of the

@@ -1,0 +1,6 @@
+- name: Get the git commit
+  command: git rev-parse HEAD
+  register: git_commit_output
+
+- set_fact:
+    git_commit: '{{ git_commit_output.stdout }}'

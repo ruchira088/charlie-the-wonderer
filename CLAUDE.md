@@ -5,7 +5,7 @@ Browser game (three.js, Vite, plain JavaScript modules) where you play as Charli
 ## Privacy
 
 - Never send photos, videos, names, the address or other personal details to an outside service. Use a generic User-Agent for downloads.
-- Don't publish or deploy the game, or push it to a public repository, unless asked: it shows the inside of the user's home.
+- Don't publish or deploy the game, or push it to a public repository, unless asked: it shows the inside of the user's home. Pushing to `main` deploys to charlie.ruchij.com, so that needs asking too.
 - Family photos inside the house are soft blocks of colour. Never put real faces in them.
 - Strip metadata (GPS) from any photo added to `public/`.
 
@@ -56,6 +56,7 @@ Useful URL options: `?test` skips the start screen and sets `window.READY`; it d
 - `src/ui.js`, `index.html`: touch controls, to-do list, photo mode, start screen and styles.
 - `src/charlie/`: `rig.js` (skeleton, shared with the build tool), `animator.js` (all motion, procedural), `fur.js` (hair shaders), `charlie.js` (assembly, eyes, collar), `outfit.js`.
 - `src/world/`: `house.js` (structure, from the floorplan), `home.js` (furniture), `builder.js` (collects faces, meshes, colliders and spots), `world.js` (turns that into a scene; ground, collide and camera queries).
+- `vite.config.js`, `cdk-deploy/`, `playbooks/`, `.github/workflows/`: building and deploying the website, see README.
 - `src/viewer.js`, `viewer.html`: neutral studio for comparing Charlie with photos.
 
 Units are metres and +y is up. Charlie faces +z in his rest pose. The upper floor is at y = 3. In plan code, `gx/gz` convert ground-floor plan pixels to metres and `ux/uz` the upper floor.
@@ -67,7 +68,8 @@ Units are metres and +y is up. Charlie faces +z in his rest pose. The upper floo
 - `public/bake/near.bin` is a map of visible surfaces that keeps the camera out of furniture. `solids.mjs` writes it.
 - Hair follows a delayed copy of the skeleton. For a still picture, step until it settles, or the fur looks windswept.
 - The ears hang from the head bone, so any head roll needs a counter-turn in `animator.js`.
-- `public/start.jpg` is a real photo, not a screenshot. After replacing it, raise the `?n` in both `url(/start.jpg?n)` rules in `index.html`.
+- `src/start.jpg` is a real photo, not a screenshot.
+- The website lets browsers keep everything but `index.html` for a year. Load files from `public/` through `folder()` in `tier.js`, which gives the fingerprinted name, and list any new folder in `vite.config.js`. A plain path works in dev but shows players old files after an update.
 - Phones have little memory: keep new textures small and check `?phone`. The user plays on an iPhone.
 
 ## Style

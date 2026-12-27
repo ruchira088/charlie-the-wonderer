@@ -1,0 +1,50 @@
+---
+# Zips dist/ (npm run build) and uploads it to where cdk-deploy looks for it.
+- hosts: localhost
+  connection: local
+
+  tasks:
+    - name: Gather git information
+      import_tasks: tasks/git-info.yml
+
+    - name: Install dependencies
+      import_tasks: tasks/install-dependencies.yml
+
+    - name: Zip production bundle
+      block:
+        - name: Look for the production bundle
+          stat:
+            path: ../dist/index.html
+          register: bundle
+
+        - name: Check the production bundle is there
+          assert:
+            that: bundle.stat.exists
+            fail_msg: 'dist/index.html is missing: run npm run build first'
+
+        - name: Ensure the zip's directory exists
+          file:
+            path: ../build
+            state: directory
+
+        - name: Zip production bundle
+          archive:
+            path: ../dist/*
+            dest: ../build/client.zip
+            format: zip
+
+    - name: Upload to S3
+      block:
+        - name: Create S3 bucket
+          amazon.aws.s3_bucket:
+            name: charlie-bundles.ruchij.com
+            state: present
+            region: ap-southeast-2
+
+        - name: Upload production bundle to S3
+          amazon.aws.s3_object:
+            bucket: charlie-bundles.ruchij.com
+            object: '{{ git_commit }}/client.zip'
+            src: ../build/client.zip
+            mode: put
+            region: ap-southeast-2

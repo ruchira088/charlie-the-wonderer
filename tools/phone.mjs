@@ -17,7 +17,11 @@ if (
   console.log('Making the lighter copy for phones…');
   execFileSync('uv', ['run', '--with', 'pillow', '--with', 'numpy', 'python', 'tools/phone.py'], { stdio: 'inherit' });
 }
-await build({ logLevel: 'warn', build: { outDir: 'dist', copyPublicDir: false, chunkSizeWarningLimit: 4000 } });
+await build({
+  configFile: false,
+  logLevel: 'warn',
+  build: { outDir: 'dist', copyPublicDir: false, chunkSizeWarningLimit: 4000 },
+});
 const TYPE = {
     html: 'text/html; charset=utf-8',
     js: 'text/javascript',
