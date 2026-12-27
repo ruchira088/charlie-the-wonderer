@@ -2,11 +2,13 @@
 
 A realistic 3D game where you play as Charlie, a small white fluffy dog, and wander around his own house. It runs in the browser on a computer or an iPhone.
 
+**Play it at [charlie.ruchij.com](https://charlie.ruchij.com)**
+
 <img src="src/start.jpg" alt="Charlie on the lawn in his red jumper" width="480">
 
 Charlie is modelled on his photos and videos, and the house on its floorplan, listing photos and a walk-through video.
 
-## Play it
+## Run it yourself
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
