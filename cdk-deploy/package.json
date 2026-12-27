@@ -3,10 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "cdk": "cdk",
-    "synth": "cdk synth --quiet",
-    "deploy": "npm run typecheck && cdk deploy --require-approval=never"
+    "synth": "tsc --noEmit && cdk synth --quiet",
+    "deploy": "cdk deploy --app cdk.out --require-approval=never",
+    "deploy-roles": "tsc --noEmit && cdk deploy --app 'npx tsx bin/github-roles.ts' --output cdk.roles.out"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

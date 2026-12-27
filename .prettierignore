@@ -7,5 +7,6 @@ src/world/solids.js
 
 # CDK output
 cdk-deploy/cdk.out/
+cdk-deploy/cdk.roles.out/
 # the zip that goes to S3
 build/

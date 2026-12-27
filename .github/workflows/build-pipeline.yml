@@ -52,6 +52,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Prepare the deployment
+        run: npm ci && npm run synth
+        working-directory: cdk-deploy
+
       - name: Keep the bundle for the upload job
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -61,6 +65,16 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 1
+
+      - name: Keep the deployment for the deploy job
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdk.out
+          path: cdk-deploy/cdk.out
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
   upload:
     name: Upload to S3
@@ -90,7 +104,7 @@ jobs:
         with:
           aws-region: ap-southeast-2
           role-session-name: charlie-s3-publish
-          role-to-assume: 'arn:aws:iam::365562660444:role/github_iam_role'
+          role-to-assume: 'arn:aws:iam::365562660444:role/charlie-github-upload'
 
       - name: Upload bundle to S3
         run: ansible-playbook playbooks/s3-upload.yml
@@ -121,23 +135,44 @@ jobs:
           cache: npm
           cache-dependency-path: cdk-deploy/package-lock.json
 
+      - name: Fetch the deployment
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cdk.out
+          path: cdk-deploy/cdk.out
+
+      # Only the cdk command is needed here, and this job can reach AWS: run nobody's install scripts.
+      - name: Install the cdk command
+        run: npm ci --ignore-scripts
+        working-directory: cdk-deploy
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ap-southeast-2
           role-session-name: charlie-production-deploy
-          role-to-assume: 'arn:aws:iam::365562660444:role/github_iam_role'
-
-      - name: Install deploy dependencies
-        run: npm ci
-        working-directory: cdk-deploy
+          role-to-assume: 'arn:aws:iam::365562660444:role/charlie-github-deploy'
 
       - name: Deploy to S3 & CloudFront
         run: npm run deploy
         working-directory: cdk-deploy
 
+  release:
+    name: Create GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - deploy-to-production
+
+    permissions:
+      contents: write
+
+    steps:
       - name: Create GitHub release
-        run: ansible-playbook playbooks/github-release.yml
+        run: gh release create "$(date -u +%F).${GITHUB_SHA::7}" --target "$GITHUB_SHA" --generate-notes --latest
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
 
   send-notification:
     runs-on: ubuntu-latest
@@ -150,7 +185,10 @@ jobs:
       - build
       - upload
       - deploy-to-production
+      - release
 
     steps:
       - name: Send Slack notification
-        uses: ruchira088/slack-github-action@v1
+        uses: ruchira088/slack-github-action@2cea41d2257fa1cd1fccc14bf965d2c174854b52 # v1
+        with:
+          aws-role-arn: 'arn:aws:iam::365562660444:role/charlie-github-notify'

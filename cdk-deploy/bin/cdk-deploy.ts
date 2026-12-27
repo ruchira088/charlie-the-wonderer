@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Puts the game on charlie.ruchij.com.
+// Puts the game on charlie.ruchij.com. The pipeline runs this without AWS access: the one thing it would look up, the
+// hosted zone, is remembered in cdk.context.json.
 import { execFileSync } from 'node:child_process';
 import { App, Size } from 'aws-cdk-lib';
 import { CfnFunction } from 'aws-cdk-lib/aws-lambda';
@@ -15,7 +16,7 @@ const stack = new ReactSpaStack(
   // playbooks/s3-upload.yml puts it there
   { bucketName: 'charlie-bundles.ruchij.com', zipObjectKey: `${commit}/client.zip` },
   {
-    env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: 'us-east-1' },
+    env: { account: '365562660444', region: 'us-east-1' },
     retainContent: true,
     terminationProtection: true,
   },

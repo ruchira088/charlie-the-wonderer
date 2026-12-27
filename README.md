@@ -57,9 +57,10 @@ To deploy by hand, with AWS credentials set up and everything committed:
 ```sh
 npm ci && npm run charlie && npm run phone-files && npm run build
 ansible-playbook playbooks/s3-upload.yml
-cd cdk-deploy && npm ci
-npm run deploy
+cd cdk-deploy && npm ci && npm run synth && npm run deploy
 ```
+
+Each job of the pipeline has its own AWS role with only the access it needs. They are in [github-roles.ts](cdk-deploy/bin/github-roles.ts); after changing them, run `npm run deploy-roles` in `cdk-deploy`.
 
 The site is an S3 bucket behind CloudFront, made by [react-app-cdk-deploy](https://github.com/ruchira088/react-app-cdk-deploy).
 

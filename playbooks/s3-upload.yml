@@ -7,9 +7,6 @@
     - name: Gather git information
       import_tasks: tasks/git-info.yml
 
-    - name: Install dependencies
-      import_tasks: tasks/install-dependencies.yml
-
     - name: Zip production bundle
       block:
         - name: Look for the production bundle
@@ -34,17 +31,6 @@
             format: zip
 
     - name: Upload to S3
-      block:
-        - name: Create S3 bucket
-          amazon.aws.s3_bucket:
-            name: charlie-bundles.ruchij.com
-            state: present
-            region: ap-southeast-2
-
-        - name: Upload production bundle to S3
-          amazon.aws.s3_object:
-            bucket: charlie-bundles.ruchij.com
-            object: '{{ git_commit }}/client.zip'
-            src: ../build/client.zip
-            mode: put
-            region: ap-southeast-2
+      command: >-
+        aws s3 cp --only-show-errors --region ap-southeast-2
+        ../build/client.zip s3://charlie-bundles.ruchij.com/{{ git_commit }}/client.zip

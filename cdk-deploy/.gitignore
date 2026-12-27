@@ -7,5 +7,5 @@ node_modules
 .cdk.staging
 cdk.out
 
-# looked up again on every deploy
-cdk.context.json
+# npm run deploy-roles
+cdk.roles.out
