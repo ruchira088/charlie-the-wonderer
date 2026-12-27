@@ -26,13 +26,13 @@ A fresh clone needs `npm install` and `npm run charlie` before the game will sta
 
 ## What to run after a change
 
-| Changed | Run |
-|---|---|
+| Changed                                                              | Run                                  |
+| -------------------------------------------------------------------- | ------------------------------------ |
 | Any mesh or face in the house (`src/world/house.js`, `home.js`, ...) | `check-house`, `bake`, then `solids` |
-| Only colliders or spots | `solids` |
-| Size of soft furniture, or new fabric | `soft`, `bake`, `solids` |
-| `tools/build-charlie.mjs` or `src/charlie/rig.js` | `charlie`, then `phone-files` |
-| `public/tex` or `public/props` | `phone-files` |
+| Only colliders or spots                                              | `solids`                             |
+| Size of soft furniture, or new fabric                                | `soft`, `bake`, `solids`             |
+| `tools/build-charlie.mjs` or `src/charlie/rig.js`                    | `charlie`, then `phone-files`        |
+| `public/tex` or `public/props`                                       | `phone-files`                        |
 
 Don't edit `src/world/solids.js`, `src/world/soft-data.js` or anything in `public/bake/` by hand: tools write them.
 
@@ -72,4 +72,7 @@ Units are metres and +y is up. Charlie faces +z in his rest pose. The upper floo
 
 ## Style
 
-Compact modules, with short plain-English comments that say why. Text in the game is short, warm and simple.
+- Run `npm run format` after editing: Prettier for JavaScript, HTML, CSS and Markdown, Ruff (through uv) for Python. Generated files are skipped.
+- Prettier leaves shader code inside strings alone, so lay that out by hand: one statement per line.
+- Some shader patches search for exact text, such as `getShadow( directionalShadowMap[ i ]` from three.js or `directLight.color *= sunSeen;` in `world.js`. Changing the spaces makes the search miss without an error, so compare pictures before and after touching shader text.
+- Short plain-English comments that say why. Text in the game is short, warm and simple.

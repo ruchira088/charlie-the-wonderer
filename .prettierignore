@@ -1,0 +1,6 @@
+# built or written by tools
+dist/
+public/
+package-lock.json
+src/world/soft-data.js
+src/world/solids.js
