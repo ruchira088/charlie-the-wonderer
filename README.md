@@ -73,7 +73,3 @@ The game uses [three.js](https://threejs.org) and [Vite](https://vite.dev). Ther
 | `npm run format`      | tidy the layout of the code                 |
 
 [CLAUDE.md](CLAUDE.md) explains which command to run after which change.
-
-## Credits
-
-Scanned objects and most of the surfaces come from [Poly Haven](https://polyhaven.com) (CC0). The floor tile, wall tile and benchtop textures were made from the property listing's photos, so they are not free to reuse.
