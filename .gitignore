@@ -1,0 +1,16 @@
+node_modules/
+dist/
+__pycache__/
+.DS_Store
+*.log
+.env*
+
+# Claude Code session notes and personal settings
+.remember/
+.claude/settings.local.json
+
+# Rebuilt from source, and too big to keep every version of
+# npm run charlie (about half a minute)
+public/charlie/
+# npm run phone-files (npm run phone does this by itself when needed)
+public/phone/
