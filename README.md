@@ -74,10 +74,6 @@ The game uses [three.js](https://threejs.org) and [Vite](https://vite.dev). Ther
 
 [CLAUDE.md](CLAUDE.md) explains which command to run after which change.
 
-## Privacy
-
-This shows the inside of a real home, and includes a real photo and the street address in the code. Keep the repository private, and don't put the game on a public website without thinking about that first.
-
 ## Credits
 
 Scanned objects and most of the surfaces come from [Poly Haven](https://polyhaven.com) (CC0). The floor tile, wall tile and benchtop textures were made from the property listing's photos, so they are not free to reuse.
