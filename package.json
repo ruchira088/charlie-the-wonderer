@@ -10,6 +10,9 @@
     "build": "vite build",
     "charlie": "node tools/build-charlie.mjs",
     "bake": "node tools/bake.mjs",
+    "godot-assets": "FINE=1 node tools/build-charlie.mjs && node tools/bake.mjs 1 2 godot/data/bake && node tools/godot/export.mjs && godot --headless --path godot --import",
+    "godot": "godot --path godot",
+    "godot-app": "mkdir -p godot/build && godot --headless --path godot --export-release Mac \"build/Charlie at Home.app\"",
     "format": "prettier --write . && uvx ruff format --line-length 120 tools"
   },
   "dependencies": {

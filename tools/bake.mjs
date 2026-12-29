@@ -1,5 +1,6 @@
 // Bakes bounced daylight and lamp light: lightmap texels, mesh vertices, and a probe grid for Charlie.
-//   node tools/bake.mjs [quality=1]
+//   node tools/bake.mjs [quality=1] [detail=1] [folder=public/bake]
+// The Mac app (godot/) uses detail 2, see tools/godot/export.mjs.
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,11 +9,14 @@ import { MeshBVH, SAH } from 'three-mesh-bvh';
 import { buildHouse } from '../src/world/house.js';
 import { MATS } from '../src/world/materials.js';
 import { treeShade } from '../src/world/trees.js';
-import { packAtlas, AW, PROBE, SUN, LAMP } from '../src/world/atlas.js';
+import { packAtlas, PROBE, SUN, LAMP } from '../src/world/atlas.js';
 
-const Q = +(workerData?.q ?? process.argv[2] ?? 1);
+const Q = +(workerData?.q ?? process.argv[2] ?? 1),
+  DETAIL = +(workerData?.detail ?? process.argv[3] ?? 1),
+  DIR = process.argv[4] ?? 'public/bake',
+  AW = DETAIL > 1 ? 4096 : 2048;
 const B = buildHouse(),
-  { rects, H } = packAtlas(B.quads);
+  { rects, H } = packAtlas(B.quads, DETAIL, AW);
 let S = 0;
 const qOff = rects.map(r => {
   const o = S;
@@ -37,7 +41,7 @@ if (isMainThread) {
     [...Array(n)].map(
       () =>
         new Promise(r => {
-          const w = new Worker(new URL(import.meta.url), { workerData: { A, ctr, q: Q } });
+          const w = new Worker(new URL(import.meta.url), { workerData: { A, ctr, q: Q, detail: DETAIL } });
           w.on('error', e => {
             throw e;
           });
@@ -170,11 +174,14 @@ if (isMainThread) {
       for (let c = 0; c < 4; c++) ve[(mOff[i] - vs + k) * 4 + c] = ve[(mOff[i] - vs + b) * 4 + c];
     }
   }); // fabric under a welt is lit like the welt
-  fs.mkdirSync('public/bake', { recursive: true });
-  fs.writeFileSync('public/bake/lightmap.bin', out);
-  fs.writeFileSync('public/bake/verts.bin', ve);
-  fs.writeFileSync('public/bake/probes.bin', A.probe);
-  fs.writeFileSync('public/bake/meta.json', JSON.stringify({ H, quads: B.quads.length, verts: S - vs }));
+  fs.mkdirSync(DIR, { recursive: true });
+  fs.writeFileSync(DIR + '/lightmap.bin', out);
+  fs.writeFileSync(DIR + '/verts.bin', ve);
+  fs.writeFileSync(DIR + '/probes.bin', A.probe);
+  fs.writeFileSync(
+    DIR + '/meta.json',
+    JSON.stringify({ ...(DETAIL > 1 && { W: AW }), H, quads: B.quads.length, verts: S - vs }),
+  );
   console.log('done', ((performance.now() - T0) / 1000).toFixed(1) + 's');
 } else {
   const { A, ctr } = workerData,

@@ -20,6 +20,9 @@ node tools/solids.mjs        # finds hard things without a collider, ~20 s, need
 node tools/soft.mjs [all]    # settles fabric folds into src/world/soft-data.js
 npm run phone-files          # public/phone, the lighter copy; needs uv
 npm run phone                # builds and serves to phones on the Wi-Fi, port 5200
+npm run godot-assets         # everything the Mac app needs: fine groom, fine bake, export, import; ~20 min
+npm run godot                # plays the Mac version
+npm run godot-app            # builds godot/build/Charlie at Home.app
 ```
 
 A fresh clone needs `npm install` and `npm run charlie` before the game will start.
@@ -60,6 +63,18 @@ Useful URL options: `?test` skips the start screen and sets `window.READY`; it d
 - `src/viewer.js`, `viewer.html`: neutral studio for comparing Charlie with photos.
 
 Units are metres and +y is up. Charlie faces +z in his rest pose. The upper floor is at y = 3. In plan code, `gx/gz` convert ground-floor plan pixels to metres and `ux/uz` the upper floor.
+
+## The Mac app (`godot/`)
+
+A second version of the game in Godot 4.8. It reads the same house, colliders, spots and groom as the browser game, so change those in `src/` and `tools/`, then export again. Game rules are ported by hand: a change in `src/main.js` or `animator.js` needs the same change in `godot/scripts/game.gd` or `animator.gd`.
+
+- `tools/godot/export.mjs [charlie|world]` packs the house and groom into `godot/assets/`. `FINE=1 node tools/build-charlie.mjs` makes the million-hair groom; without `FINE` the browser's groom must stay the same, byte for byte.
+- `godot/scripts/`: `main.gd` (start and scripted runs), `game.gd` (rules and camera), `coat.gd` (hair on the graphics chip), `charlie.gd` (body), `world.gd` (house), `space.gd` (collisions), `mirror.gd` (floor reflections), `pace.gd` (keeps it at 60 frames a second), `tour.gd` (plays by itself).
+- Hair runs in `godot/shaders/*.glsl`: swing, strands, density, gather, shade, light. Then `fur.gdshader` draws it.
+- `godot --path godot -- --play <folder>` plays a round and should end with `finished, wrong: 0`.
+- `godot --path godot -- --studio out.png` and `-- --shot out.png pos=1,-5 yaw=0 cam=.5,.27,1.25` take one picture. The options are listed in `main.gd` and `studio.gd`.
+- After changing `coat.glslinc`, delete `godot/.godot/imported/*.glsl-*` and import again: Godot doesn't notice and keeps running the old shader. Don't delete the rest of `.godot/imported`, which takes over ten minutes to rebuild.
+- Don't run this and the browser tools at the same time. Sharing the graphics chip turns browser pictures black and makes timings useless.
 
 ## Things that are easy to get wrong
 

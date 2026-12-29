@@ -1,5 +1,6 @@
 // Sculpts Charlie as a signed distance field, meshes the skin, and grooms every hair.
 // Output: public/charlie/{charlie.json,charlie.bin}. Units are metres, +z is forward, +y up.
+// FINE=1 grows the denser, silkier coat of the Mac app into godot/data/charlie instead.
 import fs from 'node:fs';
 import { BONES, HEAD } from '../src/charlie/rig.js';
 
@@ -296,7 +297,9 @@ const nose = surfaceNets(noseF, add(NOSE, [-0.016, -0.015, -0.017]), add(NOSE, [
 // ---------- groom ----------
 const STAR = h(0, -0.004, 0.052); // facial hair radiates from the bridge of the nose
 const PTS = 10,
-  N = +(process.env.N || 580000);
+  FINE = !!process.env.FINE,
+  FOLDER = FINE ? 'godot/data/charlie' : 'public/charlie',
+  N = +(process.env.N || (FINE ? 1000000 : 580000));
 const WHITE = [0.95, 0.932, 0.9],
   CREAM = [0.93, 0.87, 0.775],
   PEACH = [0.86, 0.69, 0.55],
@@ -442,9 +445,13 @@ function region(p, n, wi) {
     o.col = mix3(
       o.col,
       TAUPE,
-      clamp(ring * 0.8 + cheek * 0.5 + 0.22 * Math.exp(-((Math.max(eye - ER, 0) / 0.014) ** 2))) *
+      clamp(
+        ring * (FINE ? 0.5 : 0.8) +
+          cheek * (FINE ? 0.28 : 0.5) +
+          0.22 * Math.exp(-((Math.max(eye - ER, 0) / 0.014) ** 2)),
+      ) *
         (0.5 + 0.6 * rnd()) *
-        lerp(1, 0.5, ss(ER * 0.5, ER * 1.5, v[1])),
+        lerp(1, FINE ? 0.08 : 0.5, ss(ER * (FINE ? 0.1 : 0.5), ER * (FINE ? 1 : 1.5), v[1])),
     ); // shade sits below and beside the eye, the brow stays light
     o.col = mix3(o.col, PEACH, clamp(between * 0.6) * (0.4 + 0.7 * rnd()));
     o.col = mix3(o.col, STAIN, clamp(tear * 0.8) * rnd());
@@ -454,7 +461,13 @@ function region(p, n, wi) {
       o.clump = 0.25;
       o.wave = 0.3;
       // dark, damp fur along the rim itself
-      o.col = mix3(o.col, SOOT, ss(ER + 0.0042, ER + 0.0008, eye) * (0.45 + 0.5 * rnd()));
+      o.col = mix3(
+        o.col,
+        SOOT,
+        ss(ER + (FINE ? 0.0026 : 0.0042), ER + 0.0008, eye) *
+          (0.45 + 0.5 * rnd()) *
+          (FINE ? lerp(1, 0.15, ss(0, ER, v[1])) : 1),
+      );
       if (v[1] > ER * 0.3) {
         const outer = ss(-ER * 0.6, ER, -inner);
         o.dir = [sd * lerp(-0.1, 1, outer), lerp(1.2, -0.1, outer), 0.05];
@@ -463,7 +476,7 @@ function region(p, n, wi) {
         o.dir = [v[0] * 90, v[1] * 90 - 0.25, -0.1];
         o.lift = 0.26;
       }
-      if (v[1] > ER * 0.45 && eye < ER + 0.0062 && rnd() < 0.5) {
+      if (v[1] > ER * 0.45 && eye < ER + 0.0062 && rnd() < (FINE ? 0.14 : 0.5)) {
         o.dir = [sd * lerp(0.25, 1, ss(-ER, ER, -inner)), -0.75, 0.5];
         o.len = lerp(0.004, 0.0105, rnd());
         o.lift = lerp(0.3, 0.65, rnd());
@@ -555,13 +568,46 @@ function region(p, n, wi) {
   }
   if (b === 'head' || b === 'jaw') o.dens = 2.7 * clamp(0.019 / o.len, 0.9, 3.4) * (1 + 0.35 * ss(0.02, 0.045, q[1]));
   if (b === 'head' && Math.min(len(sub(p, EYES[0])), len(sub(p, EYES[1]))) < ER + 0.006) o.dens *= 1.7;
+  if (FINE) silky(o, b, p, q, ax);
   if (rnd() < lerp(0.012, 0.002, o.sleek || 0) && !b.startsWith('tail')) {
-    o.len *= 1.18;
-    o.lift += 0.16;
+    if (FINE) o.w *= 0.5;
+    o.len *= FINE ? 1.04 : 1.18;
+    o.lift += FINE ? 0.07 : 0.16;
     o.clump *= 0.3;
     o.wave *= o.len > 0.05 ? 0.5 : 1.4;
   } // flyaways
   return o;
+}
+// The Mac app has room for a softer coat: ears that end in one rounded edge, a long wavy chest and body, open eyes.
+function silky(o, b, p, q, ax) {
+  // the ears end in an arc a little below his chin, longest in the middle
+  const hem = 0.203 + 0.02 * Math.min(((p[2] - 0.155) / 0.034) ** 2, 1.6) + 0.007 * noise(p, 60, 83);
+  if (b.startsWith('ear')) {
+    o.len = Math.max(0.012, (p[1] - hem) * 1.06) * lerp(0.62, 1.03, Math.sqrt(rnd()));
+    o.wave = 0.42;
+    o.clump = lerp(0.5, 0.72, rnd());
+    o.col = mix3(o.col, STRAW, 0.18);
+  } else if (b === 'head') {
+    const side = ss(0.012, 0.03, ax) * ss(0.014, 0.03, q[1]);
+    o.len = lerp(o.len, Math.min(o.len, ((p[1] - hem) * 1.12 + 0.012) * lerp(0.8, 1.02, Math.sqrt(rnd()))), side);
+    o.clump = lerp(o.clump, Math.min(o.clump, 0.66), side);
+  } else if (b.startsWith('tail')) {
+    o.len *= 1.15;
+    o.wave *= 1.15;
+  } else if (b === 'neck') {
+    o.len *= 1.22;
+    o.wave = 2.1;
+    o.clump = 0.8;
+  } else if (/^[fh](Up|Lo|Me)/.test(b)) {
+    o.len *= 1.16;
+    o.wave *= 1.3;
+  } else if (!b.includes('Paw')) {
+    const front = ss(0.06, 0.11, p[2]);
+    o.len *= lerp(1.3, 1.45, front) * lerp(0.75, 1.1, rnd());
+    o.wave *= lerp(1.35, 1.3, front);
+    o.clump = lerp(0.55, 0.78, front);
+    o.lift *= 1.12;
+  }
 }
 // smooth 3D noise for locks and waves
 const hash = (x, y, z, s) => {
@@ -742,8 +788,8 @@ for (let tries = 0; SPIKES.length < 58 && tries < 400000; tries++) {
   const q = sub(s.p, H),
     k = ss(0.024, 0.037, q[1]) * ss(0.031, 0.017, Math.abs(q[0])) * ss(-0.034, -0.02, q[2]) * ss(0.032, 0.018, q[2]);
   if (k < 0.3 || SPIKES.some(o => len(sub(o.p, s.p)) < 0.0044)) continue;
-  const flop = rnd() < 0.36,
-    L = lerp(0.013, 0.037, rnd() ** 1.7) * lerp(0.65, 1, k) * (flop ? 1.25 : 1),
+  const flop = rnd() < (FINE ? 0.6 : 0.36),
+    L = lerp(0.013, FINE ? 0.033 : 0.037, rnd() ** 1.7) * lerp(0.65, 1, k) * (flop ? 1.25 : 1),
     a = noise(s.p, 42, 57) * 4 + 0.6 * gauss() + (rnd() < 0.15 ? 3.14 : 0),
     bend = [Math.cos(a), 0, Math.sin(a)];
   let d = norm([q[0] * 36 + 0.3 * bend[0] + 0.16 * gauss(), 1, (q[2] + 0.004) * 16 + 0.3 * bend[2] + 0.16 * gauss()]),
@@ -755,7 +801,7 @@ for (let tries = 0; SPIKES.length < 58 && tries < 400000; tries++) {
     x = add(x, d, L / (PTS - 1));
     c.push(x);
   }
-  SPIKES.push({ p: s.p, c, L, k, tight: lerp(0.1, 0.6, rnd()) });
+  SPIKES.push({ p: s.p, c, L, k, tight: lerp(FINE ? 0.3 : 0.1, FINE ? 0.9 : 0.6, rnd()) });
 }
 seed = keepSeed;
 console.log('spikes', SPIKES.length);
@@ -818,7 +864,7 @@ while (made < N && tries++ < N * 3) {
     o.len *= cut;
   }
   const sp = BONES[s.w[0][0]].n === 'head' && s.p[1] > H[1] + 0.02 ? spike(s.p) : null;
-  if (sp && rnd() < 0.8) {
+  if (sp && rnd() < (FINE ? 0.55 : 0.8)) {
     // gather to a point; hairs end at different heights so the lock tapers
     const cut = lerp(0.28, 1, rnd() ** 0.8),
       off = sub(s.p, sp.p),
@@ -860,7 +906,7 @@ while (made < N && tries++ < N * 3) {
       const d = sub(x, e),
         out = (d[0] * Math.sign(e[0])) / ER,
         w = out > 0 ? 0.91 : 1.0,
-        top = lerp(0.88, 0.68, ss(-0.7, 0.9, out)) * droop;
+        top = (FINE ? lerp(1.02, 0.92, ss(-0.7, 0.9, out)) : lerp(0.88, 0.68, ss(-0.7, 0.9, out))) * droop;
       if (d[2] > -0.002)
         for (const tilt of [0, 0.25, 0.5]) {
           const y = d[1] - tilt * Math.max(d[2] - 0.004, 0);
@@ -906,6 +952,7 @@ while (made < N && tries++ < N * 3) {
     }
   }
   if (bad) continue;
+  if (FINE) o.len = c.reduce((a, x, i) => (i ? a + len(sub(x, c[i - 1])) : 0), 0); // its true length after all that
   for (let i = 0; i < PTS; i++) curves.set(c[i], (made * PTS + i) * 3);
   rootN.set(s.n, made * 3);
   const sum = s.w[1].map(x => Math.round(x * 255));
@@ -1049,7 +1096,7 @@ P.forEach((p, i) => {
 });
 
 // ---------- write ----------
-fs.mkdirSync('public/charlie', { recursive: true });
+fs.mkdirSync(FOLDER, { recursive: true });
 const chunks = [],
   meta = { points: PTS, strands: made, eyes: EYES, eyeR: ER, nose: NOSE, parts: {} };
 let off = 0;
@@ -1076,6 +1123,6 @@ put('bi', bi.subarray(0, made * 4));
 put('bw', bw.subarray(0, made * 4));
 put('col', col.subarray(0, made * 4));
 put('misc', misc.subarray(0, made * 2));
-fs.writeFileSync('public/charlie/charlie.bin', Buffer.concat(chunks));
-fs.writeFileSync('public/charlie/charlie.json', JSON.stringify(meta));
+fs.writeFileSync(FOLDER + '/charlie.bin', Buffer.concat(chunks));
+fs.writeFileSync(FOLDER + '/charlie.json', JSON.stringify(meta));
 console.log({ made, verts: P.length, tris: tri, noseVerts: nose.pos.length, MB: (off / 1e6).toFixed(1) });

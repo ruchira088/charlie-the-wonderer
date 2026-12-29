@@ -10,3 +10,6 @@ cdk-deploy/cdk.out/
 cdk-deploy/cdk.roles.out/
 # the zip that goes to S3
 build/
+
+# Godot's own files, and what the tools make for it
+godot/

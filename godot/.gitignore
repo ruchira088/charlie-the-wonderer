@@ -1,0 +1,8 @@
+# made by npm run godot-assets
+assets/
+data/
+# Godot's own cache and the finished app
+.godot/
+build/
+*.import
+*.uid

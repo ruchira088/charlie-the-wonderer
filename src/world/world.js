@@ -10,7 +10,7 @@ import { packAtlas, AW, PROBE, SUN } from './atlas.js';
 import { U, NO_IBL_DIFFUSE, HAZE, VARY, CUT, CUT_PARS } from '../lighting.js';
 import { T as TIER, folder } from '../tier.js';
 
-const OUT = new Set([
+export const OUT = new Set([
   'brick',
   'render',
   'renderDark',
@@ -56,7 +56,7 @@ const OUT = new Set([
 ]);
 
 /** structure and ground never dissolve in front of Charlie; the camera keeps out of them instead */
-const SOLID = new Set([
+export const SOLID = new Set([
   'wall',
   'ceiling',
   'tile',
@@ -79,7 +79,7 @@ const SOLID = new Set([
   'waves',
 ]);
 /** rooms with their own reflections: x0 y0 z0 x1 y1 z1, where the capture stands, its size */
-const ROOMS = [
+export const ROOMS = [
   [-4.35, 0, -10.15, 5.4, 2.7, -3.5, 0.6, -5.6, 256],
   [-4.35, 0, -3.6, -3.2, 2.7, -1.2, -3.8, -2.4],
   [1.55, 0, -3.5, 5.4, 2.7, -1.65, 3.4, -2.5],

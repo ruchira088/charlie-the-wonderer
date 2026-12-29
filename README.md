@@ -28,6 +28,20 @@ Point the phone's camera at the square code it prints. The phone must be on the 
 
 For the full screen, tap Share, then Add to Home Screen.
 
+### As a Mac app
+
+`godot/` holds a second, more realistic version for Apple silicon Macs, made with Godot. It has the same house, rules and controls, but Charlie has a million hairs that are lit and moved one by one, polished floors mirror the room, and light is baked four times as finely.
+
+```sh
+brew install --cask godot    # version 4.8
+npm install
+npm run godot-assets         # grooms, bakes and packs everything, about 20 minutes the first time
+npm run godot                # play it
+npm run godot-app            # makes "godot/build/Charlie at Home.app"
+```
+
+`npm run godot-app` also needs the export templates: open Godot once and choose Editor > Manage Export Templates. The app is signed only for the Mac that built it. Like the website, it shows the inside of the house, so be careful who gets it.
+
 ## Controls
 
 | Key            | What Charlie does         |

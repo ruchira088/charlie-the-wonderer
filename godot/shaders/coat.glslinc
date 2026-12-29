@@ -1,0 +1,44 @@
+// Shared by the compute passes that move and light the coat. Everything is in Charlie's own space:
+// metres, +z ahead of him, +y up, the floor under his paws at y = floor_y.
+#define NP 10
+#define NB 30
+struct Strand { uint nrm, bi, bw, col, size, g01, g2w, pad; };
+layout(set = 0, binding = 0, std430) readonly buffer Curves { uvec2 curve[]; };
+layout(set = 0, binding = 1, std430) readonly buffer Strands { Strand strand[]; };
+layout(set = 0, binding = 2, std430) readonly buffer Guides { uint guide[]; };
+layout(set = 0, binding = 3, std430) readonly buffer Frame {
+	vec4 bone[NB * 3];   // rows of each bone's matrix
+	mat4 carry;          // last frame's space to this one
+	vec4 cap_a[24];      // body: ends and thickness of rounded cones
+	vec4 cap_b[24];
+	vec4 box_lo, box_size;  // box_lo.w: this step's time over the last one's
+	vec4 down;           // gravity in his space, w = seconds since the last step
+	vec4 wind;           // direction and strength, w = time
+	vec4 axis[3];        // world x, y, z in his space
+	vec4 sun;            // towards the sun, in his space
+	float floor_y, turn, reset, coat;  // turn: which half of the light to refresh, or -1 for all of it
+	uint n_draw, n_guides, n_all, n_splat;
+	vec4 amb[6];         // room light from world +x -x +y -y +z -z
+	vec4 eye;            // the camera in his space, w = 1 when all ten points of a hair are drawn
+};
+vec4 rest(uint s, uint i) {
+	uvec2 q = curve[s * NP + i];
+	vec4 v = vec4(q.x & 65535u, q.x >> 16, q.y & 65535u, q.y >> 16) / 65535.;
+	return vec4(v.xyz * box_size.xyz + box_lo.xyz, v.w);
+}
+mat3x4 skin(uint s) {
+	uvec4 b = uvec4(unpackUnorm4x8(strand[s].bi) * 255. + .5) * 3u;
+	vec4 w = unpackUnorm4x8(strand[s].bw);
+	return mat3x4(bone[b.x] * w.x + bone[b.y] * w.y + bone[b.z] * w.z + bone[b.w] * w.w,
+	              bone[b.x + 1u] * w.x + bone[b.y + 1u] * w.y + bone[b.z + 1u] * w.z + bone[b.w + 1u] * w.w,
+	              bone[b.x + 2u] * w.x + bone[b.y + 2u] * w.y + bone[b.z + 2u] * w.z + bone[b.w + 2u] * w.w);
+}
+/** distance to a rounded cone of the body, and the way out */
+float cone(int c, vec3 p, out vec3 n) {
+	vec3 a = cap_a[c].xyz, d = cap_b[c].xyz - a;
+	float t = clamp(dot(p - a, d) / max(dot(d, d), 1e-8), 0., 1.);
+	vec3 q = p - a - d * t;
+	float l = length(q);
+	n = q / max(l, 1e-6);
+	return l - mix(cap_a[c].w, cap_b[c].w, t);
+}

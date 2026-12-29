@@ -39,6 +39,7 @@ export class Doors {
       o.normalMap = tex(d.tex + '_n.jpg');
     }
     const m = charlieLit(new THREE.MeshStandardMaterial(o), spec, amb);
+    m.name = name; // the Mac app looks materials up by name
     if (!this.outside) this.indoor.push(m);
     return m;
   }

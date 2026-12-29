@@ -1,9 +1,10 @@
 // Deterministic lightmap packing, shared by baker and game.
 export const AW = 2048;
-export function packAtlas(quads) {
+/** k = how much finer than the web version, w = width of the sheet */
+export function packAtlas(quads, k = 1, AW = 2048) {
   const L = v => Math.hypot(...v),
-    cap = n => Math.max(2, Math.min(400, n));
-  const r = quads.map((q, i) => ({ i, w: cap(Math.ceil(L(q.u) * q.d)), h: cap(Math.ceil(L(q.v) * q.d)) }));
+    cap = n => Math.max(2, Math.min(400 * k, n));
+  const r = quads.map((q, i) => ({ i, w: cap(Math.ceil(L(q.u) * q.d * k)), h: cap(Math.ceil(L(q.v) * q.d * k)) }));
   let x = 0,
     y = 0,
     row = 0;
