@@ -137,7 +137,7 @@ export class Animator {
       rock = on * wR * 0.11 * Math.sin(ph * 6.283 + 0.9),
       flex = on * wR * 0.2 * Math.sin(ph * 6.283 + 2.4);
     const br = Math.sin(t * lerp(lerp(1.7, 13, this.pant), 1.1, P.sleep)),
-      breathe = br * lerp(0.0012, 0.0011, this.pant) * (1 + P.sleep * 0.8);
+      breathe = br * lerp(0.0012, 0.0011, this.pant) * (1 + P.sleep * 1.65);
 
     // ---- body
     let hy = rest.hips.y + bob + breathe,
@@ -203,6 +203,13 @@ export class Animator {
       ly = clamp(this.turn * 0.22, -0.6, 0.6);
       lp = 0.04;
     }
+    if (s.focus && !s.portrait && !eat && !P.sniff) [ly, lp] = s.focus;
+    const perk = Math.min(1, (s.alert || 0) * 2) * (1 - P.sleep),
+      yawn = act.yawn || 0;
+    lp -= yawn * 0.35;
+    const scratch = (act.scratch || 0) * (1 - on);
+    ly -= scratch * 0.48;
+    lp += scratch * 0.28;
     if (P.sleep > 0.3) {
       ly = 0;
       lp = 0;
@@ -210,6 +217,10 @@ export class Animator {
     this.look.y = damp(this.look.y, ly, 5, dt);
     this.look.p = damp(this.look.p, lp, 5, dt);
     this.tiltV = damp(this.tiltV || 0, (this.tilt || 0) * still * (P.sleep > 0.2 ? 0 : 1), 5, dt);
+    for (const eye of this.c.eyes) {
+      eye.ball.rotation.y = eye.side * 0.2 + this.look.y * 0.14;
+      eye.ball.rotation.x = this.look.p * 0.18;
+    }
     const sn = Math.max(P.sniff, eat),
       nod = on * (0.03 * c2 * (1 - wR) - rock * 0.55) + sn * 0.05 * Math.sin(t * (eat ? 11 : 17)),
       L = this.look,
@@ -236,12 +247,12 @@ export class Animator {
         this.hold ? 0.16 : 0,
         (0.05 + 0.08 * smile) * (1 - P.sleep) * (1 - sn),
       );
-    setR('jaw', jaw, 0, 0);
+    setR('jaw', Math.max(jaw, yawn * yawn * 0.58), 0, 0);
     const tg = this.c.tongue,
       out = Math.max(pantO, smile * 0.62, rear * 0.8, act.lick || 0) * (this.hold ? 0 : 1);
     tg.position.set(0, this.c.tongueHome.y + 0.0006 * br * out + 0.0032 * smile, this.c.tongueHome.z + out * 0.013);
     tg.rotation.x = out * 0.35 + (act.lick || 0) * -0.9;
-    tg.visible = jaw > 0.035 || out > 0.1;
+    tg.visible = yawn > 0.1 || jaw > 0.035 || out > 0.1;
 
     // ---- ears and tag swing on springs
     const acc = clamp(this.lastV - (this.lastV = s.vy + bob * 60) || 0, -4, 4),
@@ -263,7 +274,7 @@ export class Animator {
         drop = -this.tiltV * (this.tiltV * sd < 0 ? 0.55 : 0.42);
       /* ears hang straight down when he tips his head, the inner one until it meets his cheek */ setR(
         'ear' + S,
-        e.x * 0.7 + hang,
+        e.x * 0.7 + hang - perk * 0.26,
         0,
         clamp(e.z, -0.25, 1.25) * sd + bark * 0.1 * sd + drop,
       );
@@ -340,6 +351,8 @@ export class Animator {
         foot.z += this.air * (front ? (up ? -0.01 : 0.055) : up ? -0.06 : 0.02);
         foot.y += this.air * (front ? (up ? 0.06 : 0.015) : up ? 0.0 : 0.04);
       }
+      if (!front && sd > 0) foot.lerp(new V3(0.098, 0.21 + 0.021 * Math.sin(t * 31), 0.095), scratch);
+      foot.z += 0.018 * P.sleep * Math.pow(Math.max(0, Math.sin(t * 1.34)), 10) * Math.sin(25 * t + i);
       // ground under this paw
       wp.set(foot.x, 0, foot.z);
       this.c.group.localToWorld(wp);

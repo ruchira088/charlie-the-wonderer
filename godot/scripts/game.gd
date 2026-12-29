@@ -6,6 +6,7 @@ extends Node3D
 const BODY := [[.1, .09], [-.115, .098], [0.0, .08]] ## circles along his spine: chest, rump with the tail, belly
 const VIEWS := [[1.25, .27], [.52, .1], [2.4, .42]]
 const MAP := {
+	KEY_1:"goroam", KEY_2:"cup",
 	KEY_W: "up", KEY_UP: "up", KEY_S: "down", KEY_DOWN: "down", KEY_A: "left", KEY_LEFT: "left", KEY_D: "right",
 	KEY_RIGHT: "right", KEY_SHIFT: "run", KEY_SPACE: "space", KEY_ENTER: "enter", KEY_ESCAPE: "escape",
 }
@@ -19,6 +20,7 @@ const HUNTS := [
 		"m -.2 .1 3", "m 2.8 -5.8", "m 2 2", "m 4.8 -.5", "m 2.2 5.8", "m .3 1.6 3"],
 ]
 
+var life := preload("res://scripts/living.gd").new()
 var charlie: Charlie
 var anim: Animator
 var world: World
@@ -41,6 +43,7 @@ var air := false
 var mode := ""
 var outfit := 0
 var spin := 0.0
+var sink := 0.0
 var eating := 0.0
 var sniff_t := 0.0
 var target_spot: Variant = null
@@ -116,6 +119,8 @@ func setup() -> void:
 		if n == "bark": snd.play("bark%d" % (randi() % 3))
 		if n == "shake": snd.play("shake")
 	_things()
+	add_child(life)
+	life.setup(world)
 
 func _things() -> void:
 	ball = MeshInstance3D.new()
@@ -215,6 +220,8 @@ func all_found() -> void:
 
 func new_day() -> void:
 	ui.reset_day()
+	life.dinner = 1
+	life.meal = ""
 	hide_treats((hunt + 1) % HUNTS.size())
 	keep()
 	ui.toast("A brand new day!")
@@ -248,6 +255,9 @@ func pose(m: String) -> void:
 	anim.want = {"lie": 1.0, "sleep": 1.0} if m == "sleep" else {m: 1.0}
 
 func wake() -> void:
+	life.goal = null
+	life.rest = 4
+	life.dash = 0
 	idle_t = 0
 	if idling:
 		idling = false
@@ -267,7 +277,18 @@ func press(k: String) -> void:
 	if ui.photo and k != "p":
 		if k == "enter": ui.save_photo()
 		return
+	life.command(k,self)
+	if k=="y" and mode=="sleep": stand()
 	match k:
+		"k":
+			if held or ball.position.distance_to(p)<.58:
+				held = false
+				anim.hold = false
+				fetching = false
+				grab_wait = .62
+				bv = Vector3(sin(yaw)*1.7,.55,cos(yaw)*1.7)
+				anim.play("bow",.55)
+				snd.at("bounce",ball.position,.45)
 		"space":
 			if not air:
 				stand()
@@ -335,9 +356,11 @@ func _use() -> void:
 		if opening or door.d.type != "swing": snd.door(door.d.type, "move")
 	elif not spot.is_empty():
 		if spot.kind in ["eat", "drink"]:
+			if eating>0: return
 			stand()
 			yaw = atan2(spot.p[0] - p.x, spot.p[2] - p.z)
 			anim.play("eat", 3.2)
+			life.meal = spot.kind
 			eating = 3
 			ui.did(spot.kind)
 		elif mode == "sleep": stand()
@@ -435,7 +458,9 @@ func step(dt: float) -> void:
 	var turn := 0.0
 	if eating > 0:
 		eating -= dt
-		if randf() < dt * 7: snd.munch()
+		if randf() < dt * 7:
+			if life.meal == "drink": snd.at("lap",p)
+			else: snd.munch()
 		input = Vector3.ZERO
 	if mode == "sniff" and not idling:
 		sniff_t -= dt
@@ -481,6 +506,11 @@ func step(dt: float) -> void:
 		if d < 1.1 and d > .02 and (q / d).dot(input) > .45:
 			input = input.lerp(q / d, .7).normalized()
 			want = minf(want, d * 2.6 + .5)
+	if life.autonomous and started and not ui.photo and input==Vector3.ZERO and target_spot==null and mode=="" and not air and not spin and eating<=0 and not on_stairs:
+		var aim := life.follow(self,dt)
+		if aim != Vector3.ZERO:
+			input = aim
+			want = 1.8 if life.alert else 2.7 if life.dash else .9
 	if input != Vector3.ZERO:
 		var da := angle_difference(yaw, atan2(input.x, input.z))
 		var rate := 7.0 if v > 1.6 else 8.5
@@ -501,7 +531,7 @@ func step(dt: float) -> void:
 	p.z += cos(yaw) * v * dt
 	var pts := []
 	for o: float in [.1, -.1, .2]: pts.append(Vector2(p.x + sin(yaw) * o, p.z + cos(yaw) * o))
-	for D in world.doors.update(dt, pts, p.y, .085):
+	for D in world.doors.update(dt, pts, p.y, .085, want>.25):
 		if not D.want: snd.door(D.d.type, "shut")
 	for b: Array in BODY: _keep_out(b[0], b[1], .31)
 	if eating <= 0: _keep_out(.195, .062, .33, .5 if on_stairs else .2) # and the muzzle
@@ -527,7 +557,13 @@ func step(dt: float) -> void:
 	else: p.y = damp(p.y, g, 40.0 if on_stairs else 16.0 if g > p.y else 13.0, dt)
 	p.x = clampf(p.x, -15, 15)
 	p.z = minf(p.z, 17)
-	charlie.position = p
+	life.bump(self,dt)
+	var depth := 0.0
+	if not air and anim.pose.lie>.1:
+		for s: Dictionary in world.data.spots:
+			if s.kind in ["nap","bed"] and p.distance_to(Pack.v3(s.p))<.42: depth = .018*anim.pose.lie
+	sink = damp(sink,depth,10,dt)
+	charlie.position = p-Vector3.UP*sink
 	charlie.rotation.y = yaw
 	_ball(dt)
 	_treats()
@@ -547,21 +583,29 @@ func _ball(dt: float) -> void:
 		ball.global_transform = charlie.global_transform * Transform3D(Basis(charlie.gq[j]).scaled(Vector3.ONE * .86), charlie.gp[j] + charlie.gq[j] * Vector3(0, -.019, .046))
 		return
 	ball.scale = Vector3.ONE
-	bv.y -= 9.8 * dt
-	var q := ball.position + bv * dt
-	var f := space.ground(q.x, q.z, q.y, 0, .02) + .03
-	if q.y < f:
-		q.y = f
-		bv.y = -bv.y * .62 if absf(bv.y) > .5 else 0.0
-		var k := exp(-dt * (3.0 if bv.y else 1.3))
-		bv.x *= k
-		bv.z *= k
-	var w := space.collide(q, q.y - .03, .03, .06, .02)
-	if w.x != q.x: bv.x *= -.55
-	if w.z != q.z: bv.z *= -.55
-	ball.position = Vector3(w.x, q.y, w.z)
-	var roll := Vector3(bv.z, 0, -bv.x)
-	if roll.length() > .001: ball.basis = Basis(roll.normalized(), roll.length() * dt / .03) * ball.basis.orthonormalized()
+	# No more than a ball radius per collision check, even during a fast throw.
+	var slices := clampi(ceili(bv.length()*dt/.025),1,16)
+	var sub := dt/slices
+	for i in slices:
+		bv.y -= 9.8 * sub
+		var q := ball.position + bv * sub
+		var f := space.ground(q.x, q.z, q.y, 0, .02) + .03
+		if q.y < f:
+			q.y = f
+			var surface := space.surface(q.x,q.z,f-.03)
+			var soft := surface in ["grass","mat"]
+			if bv.y<-.6: snd.at("bounce",q,minf(1,-bv.y*.32)*(.35 if soft else 1.))
+			bv.y = -bv.y * (.31 if soft else .54 if surface=="wood" else .62) if absf(bv.y) > .5 else 0.0
+			var k := exp(-sub * (4.8 if soft else 3.0 if bv.y else 1.65 if surface=="wood" else 1.3))
+			bv.x *= k
+			bv.z *= k
+		var w := space.collide(q, q.y - .03, .03, .06, .02)
+		if w.x != q.x: bv.x *= -.55
+		if w.z != q.z: bv.z *= -.55
+		ball.position = Vector3(w.x, q.y, w.z)
+		life.rebound(self)
+		var roll := Vector3(bv.z, 0, -bv.x)
+		if roll.length() > .001: ball.basis = Basis(roll.normalized(), roll.length() * sub / .03) * ball.basis.orthonormalized()
 	var mouth := p + Vector3(sin(yaw) * .17, .1, cos(yaw) * .17)
 	if grab_wait < 0 and started and mouth.distance_to(ball.position) < .17 + minf(.08, v * .028):
 		held = true
@@ -648,6 +692,10 @@ func _idle(dt: float) -> void:
 	elif r < .58: anim.play("bow", 1.8)
 	elif r < .72: anim.play("shake", 1.1)
 	elif r < .9 and not held: anim.play("lick", .8)
+	elif r>=.95 and not held:
+		rest.call("sit",3.2)
+		anim.play("scratch",2.5)
+	elif not held: anim.play("yawn",2.1)
 
 # ---------------------------------------------------------------- camera
 static func _dir(y: float, a: float) -> Vector3:
@@ -779,14 +827,18 @@ func _camera(dt: float, was: Vector3, turn: float) -> void:
 func _after(dt: float, was: Vector3, turn: float, target: Vector3, portrait: bool) -> void:
 	var e := cam.position - target
 	real = damp(real, minf(v, Vector2(p.x - was.x, p.z - was.z).length() / dt * 1.15 + .02), 14, dt) # legs follow the ground he really covers
+	life.update(dt,self)
 	anim.update(dt, {
+		"focus":life.focus, "alert":life.alert,
 		"speed": real, "turn": turn, "air": air, "vy": vy, "portrait": portrait,
-		"height": func(x: float, z: float) -> float: return space.ground(x, z, p.y + (.14 if on_stairs else 0.0)),
+		"height": func(x: float, z: float) -> float: return space.ground(x, z, p.y + (.14 if on_stairs else 0.0))-sink,
 		"cam_yaw": angle_difference(yaw, atan2(e.x, e.z)), "cam_pitch": atan2(e.y, Vector2(e.x, e.z).length()),
 	})
 	var sf := space.surface(p.x, p.z, p.y)
 	if started:
-		for i in anim.steps: snd.step(sf, v)
+		for i in anim.steps:
+			snd.step(sf, v)
+			if i==0 and v>1.3: snd.at("tag",p)
 		snd.update(dt, anim.pant, space.inside(p), anim.pose.sleep)
 	# light on him, from the baked probes
 	var A := space.ambient(p + Vector3(0, .2, 0))
@@ -802,7 +854,7 @@ func _after(dt: float, was: Vector3, turn: float, target: Vector3, portrait: boo
 	var lum := (amb[0].y + amb[1].y + amb[2].y * 2 + amb[3].y + amb[4].y + amb[5].y) / 7
 	var we := clampf(1.5 / pow(maxf(lum, .08), .62), .6, 3) if space.inside(cam.position) else .53 + .27 * shade
 	expo = we if first else damp(expo, we, 1.8, dt)
-	world.env.tonemap_exposure = expo * EXPOSURE
+	world.env.tonemap_exposure = expo * EXPOSURE * life.exposure
 	RenderingServer.global_shader_parameter_set("clock", clock)
 	var balls := []
 	for b: Array in [["spine", .085, 0.0], ["chest", .08, 0.0], ["hips", .08, 0.0], ["head", .07, 0.0], ["fPawL", .022, -.015], ["fPawR", .022, -.015], ["hPawL", .022, -.005], ["hPawR", .022, -.005]]:
@@ -810,11 +862,11 @@ func _after(dt: float, was: Vector3, turn: float, target: Vector3, portrait: boo
 		balls.append(Color(q.x, q.y + b[2], q.z, b[1]))
 	world.shade_by(balls)
 	world.cull(p, cam.position)
-	mirror.follow(space.inside(cam.position) or space.inside(p))
+	mirror.follow(space.inside(cam.position) or space.inside(p),3.0 if p.y>2.4 else 0.0)
 	_hints(dt)
 	var lowest := minf(0, minf(minf(anim.leg_y[0], anim.leg_y[1]), minf(anim.leg_y[2], anim.leg_y[3])))
 	var wind := Vector3.ZERO if space.inside(p) else Vector3(1.1, 0, .6)
-	charlie.commit(dt, world.sun_dir, (p.y - 2 if air else p.y + lowest) - .004, wind, clock, amb, cam)
+	charlie.commit(dt, world.sun_dir, (p.y - 2 if air else charlie.position.y + lowest) - .004, wind, clock, amb, cam)
 
 var shade_to := 1.0
 var no_dof := false ## for measuring only

@@ -1,6 +1,6 @@
 class_name Mirror
 extends SubViewport
-## What the polished ground floor reflects: the house seen by a second camera, as far below the floor as the real one is
+## What the polished floor reflects: the house seen by a second camera, as far below the floor as the real one is
 ## above it. The sun is left out here (its shadows are costly); the shaders add the baked sunlight instead.
 
 const DIM := .2 ## stored darker, so bright windows keep their light
@@ -31,8 +31,9 @@ func look(sky: Environment) -> void:
 	eye.environment = e
 	RenderingServer.global_shader_parameter_set("floor_mirror", get_texture())
 
-func follow(want: bool) -> void:
-	on = want and main.position.y > .02 and main.position.y < 2.95
+func follow(want: bool, level: float) -> void:
+	on = want and main.position.y > level+.02 and main.position.y < level+2.95
+	RenderingServer.global_shader_parameter_set("mirror_level",level)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	RenderingServer.global_shader_parameter_set("mirror_on", 1.0 / DIM if on else 0.0)
 	if not on: return
@@ -42,7 +43,7 @@ func follow(want: bool) -> void:
 	var b := main.global_transform.basis
 	var flip := func(a: Vector3) -> Vector3: return Vector3(a.x, -a.y, a.z)
 	# turned over left to right, because a mirrored camera would be left-handed; the floor shader turns it back
-	eye.global_transform = Transform3D(Basis(-flip.call(b.x), flip.call(b.y), flip.call(b.z)), flip.call(main.position))
+	eye.global_transform = Transform3D(Basis(-flip.call(b.x), flip.call(b.y), flip.call(b.z)), flip.call(main.position)+Vector3.UP*2*level)
 	eye.fov = main.fov
 	eye.near = main.near
 	eye.far = main.far

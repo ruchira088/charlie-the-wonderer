@@ -131,7 +131,8 @@ func _process(dt: float) -> void:
 		game.view_pitch = .1
 		game.view_yaw = game.yaw + .32 + .22 * sin(drift)
 	if opt.get("mode") == "shot": game.touched = 9
-	if n == 5 and opt.has("act"): game.press(opt.act)
+	if n == 5 and opt.has("act"):
+		for action: String in opt.act.split(",",false): game.press(action)
 	game.step(minf(dt, .05))
 	n += 1
 	if opt.has("eye"):

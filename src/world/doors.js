@@ -297,7 +297,7 @@ export class Doors {
       D.side = D.max[away] > 0.95 || D.max[away] >= D.max[-away] ? away : -away;
     }
   }
-  update(dt, pts, y, r, onEnd) {
+  update(dt, pts, y, r, onEnd, pushing = false) {
     for (const D of this.list) {
       if (D.k === D.want) continue;
       if ((D.wait -= dt) > 0) continue;
@@ -319,6 +319,7 @@ export class Doors {
             }),
         )
       ) {
+        if (pushing && D.type === 'swing' && was > 0.05) D.want = 1;
         D.k = was;
         this.#pose(D);
         continue;

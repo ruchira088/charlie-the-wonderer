@@ -150,7 +150,7 @@ func update(dt: float, s: Dictionary) -> void:
 	var flex := on * wR * .2 * sin(ph * TAU + 2.4)
 	breath += dt * lerpf(lerpf(1.7, 13, pant), 1.1, P.sleep)
 	var br := sin(breath)
-	var breathe: float = br * lerpf(.0012, .0011, pant) * (1 + P.sleep * .8)
+	var breathe: float = br * lerpf(.0012, .0011, pant) * (1 + P.sleep * 1.65)
 
 	# ---- body
 	var hy: float = c.home[B.hips].y + bob + breathe
@@ -187,12 +187,23 @@ func update(dt: float, s: Dictionary) -> void:
 	if moving:
 		ly = clampf(turn * .22, -.6, .6)
 		lp = .04
+	if s.get("focus") != null and not s.portrait and not eat and not P.sniff:
+		ly = s.focus.x
+		lp = s.focus.y
+	var perk: float = minf(1,s.get("alert",0.)*2)*(1-P.sleep)
+	var yawn: float = act.get("yawn",0.)
+	lp -= yawn*.35
+	var scratch: float = act.get("scratch",0.)*(1-on)
+	ly -= scratch*.48
+	lp += scratch*.28
 	if P.sleep > .3:
 		ly = 0
 		lp = 0
 	look.x = damp(look.x, ly, 5, dt)
 	look.y = damp(look.y, lp, 5, dt)
 	tilt_v = damp(tilt_v, tilt * still * (0.0 if P.sleep > .2 else 1.0), 5, dt)
+	for side: String in ["L","R"]:
+		c.parts["ball"+side].rotation = Vector3(look.y*.18,(.2 if side=="L" else -.2)+look.x*.14,0)
 	var sn := maxf(P.sniff, eat)
 	var nod := on * (.03 * c2 * (1 - wR) - rock * .55) + sn * .05 * sin(t * (11 if eat else 17))
 	var level := -pitch * .55
@@ -202,6 +213,7 @@ func update(dt: float, s: Dictionary) -> void:
 	var pant_o: float = pant * (1 - P.sleep) * (1 - sn)
 	var jaw := maxf(maxf(pant_o * (.21 + .035 * br), bark * .5), maxf(eat * (.1 + .1 * sin(t * 22)), rear * .24))
 	jaw = maxf(maxf(jaw, .16 if hold else 0.0), (.05 + .08 * smile) * (1 - P.sleep) * (1 - sn))
+	jaw = maxf(jaw,yawn*yawn*.58)
 	_turn("jaw", jaw, 0, 0)
 	var out := maxf(maxf(pant_o, smile * .62), maxf(rear * .8, lick)) * (0.0 if hold else 1.0)
 	var tg: Node3D = c.parts.tongue
@@ -224,7 +236,7 @@ func update(dt: float, s: Dictionary) -> void:
 		e[0] += e[2] * dt
 		var S := "R" if i else "L"
 		var drop := -tilt_v * (.55 if tilt_v * sd < 0 else .42) # ears hang straight down when he tips his head
-		_turn("ear" + S, e[0] * .7 + clampf(-nod, -.3, .3), 0, clampf(e[1], -.25, 1.25) * sd + bark * .1 * sd + drop)
+		_turn("ear" + S, e[0] * .7 - perk*.26 + clampf(-nod, -.3, .3), 0, clampf(e[1], -.25, 1.25) * sd + bark * .1 * sd + drop)
 		_turn("earT" + S, e[0], 0, clampf(e[1] * .8, -.2, .9) * sd + drop)
 	tag_v += ((-pitch * .5 - turn * .1 - tag_x) * 170 - tag_v * 7 + acc * 30) * dt
 	tag_x += tag_v * dt
@@ -285,6 +297,8 @@ func update(dt: float, s: Dictionary) -> void:
 			var up := vy > 0
 			foot.z += air * ((-.01 if up else .055) if front else (-.06 if up else .02))
 			foot.y += air * ((.06 if up else .015) if front else (0.0 if up else .04))
+		if not front and sd>0: foot = foot.lerp(Vector3(.098,.21+.021*sin(t*31),.095),scratch)
+		foot.z += .018*P.sleep*pow(maxf(0,sin(t*1.34)),10)*sin(25*t+i)
 		var wp := xf * Vector3(foot.x, 0, foot.z)
 		var hgt: float = 0.0 if air > .5 else clampf(s.height.call(wp.x, wp.z) - xf.origin.y, -.3, .3)
 		leg_y[i] = damp(leg_y[i], hgt, 22, dt)

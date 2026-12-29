@@ -1,3 +1,4 @@
+import { Living } from './living.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -67,7 +68,8 @@ const world = await loadWorld(scene, renderer, v => prog(0.35 + v * 0.5));
 scene.add(charlie.scene);
 const anim = new Animator(charlie),
   dress = makeOutfits(charlie),
-  snd = new Sound();
+  snd = new Sound(),
+  life = new Living(scene, world, snd, PHONE);
 lighten(scene, [...world.big, charlie.fur.uniforms.uCurves.value]);
 
 // ---------- sun ----------
@@ -379,6 +381,9 @@ anim.onPlay = n => {
 };
 const touchStop = () => {
   me.idle = 0;
+  life.rest = 4;
+  life.dash = 0;
+  life.goal = null;
   if (me.idling) {
     me.idling = false;
     stand();
@@ -389,6 +394,15 @@ const press = k => {
   if (snaps.on() && k !== 'p') {
     if (k === 'enter') snaps.save();
     return;
+  }
+  life.command(k, toast);
+  if (k === 'y' && me.mode === 'sleep') stand();
+  if (k === 'k' && (held || ball.position.distanceTo(me.p) < 0.58)) {
+    held = anim.hold = fetching = false;
+    grabWait = 0.62;
+    bv.set(Math.sin(me.yaw) * 1.7, 0.55, Math.cos(me.yaw) * 1.7);
+    anim.play('bow', 0.55);
+    snd.at('bounce', ball.position, 0.45);
   }
   if (k === 'space') {
     if (!me.air) {
@@ -469,9 +483,11 @@ const press = k => {
       if (open || D.type !== 'swing') snd.door(D.type, 'move');
     } else if (spot) {
       if (spot.kind === 'eat' || spot.kind === 'drink') {
+        if (me.eating > 0) return;
         stand();
         me.yaw = Math.atan2(spot.p[0] - me.p.x, spot.p[2] - me.p.z);
         anim.play('eat', 3.2);
+        life.meal = spot.kind;
         me.eating = 3;
         day.did(spot.kind);
       } else if (me.mode === 'sleep') stand();
@@ -484,6 +500,8 @@ const press = k => {
   }
 };
 const MAP = {
+  Digit1: 'goroam',
+  Digit2: 'cup',
   KeyW: 'up',
   ArrowUp: 'up',
   KeyS: 'down',
@@ -718,8 +736,8 @@ function step(dt) {
   let want = 0,
     turn = 0;
   if (me.eating > 0) {
-    me.eating -= dt;
-    if (Math.random() < dt * 7) snd.munch();
+    me.eating = Math.max(0, me.eating - dt);
+    if (Math.random() < dt * 7) life.meal === 'drink' ? snd.at('lap', me.p) : snd.munch();
     input.set(0, 0, 0);
   }
   // the nose comes up by itself after a while, or as soon as he runs
@@ -769,6 +787,29 @@ function step(dt) {
       }
     }
   } // close to the ball he slows and lines himself up
+  if (
+    life.auto &&
+    started &&
+    !snaps.on() &&
+    !input.lengthSq() &&
+    !me.goto &&
+    !me.mode &&
+    !me.air &&
+    !me.spin &&
+    !(me.eating > 0) &&
+    stairs === undefined
+  ) {
+    const aim = life.follow(me.p, ball.position, held, dt);
+    if (life.nap) {
+      life.nap = false;
+      me.idling = true;
+      pose('sleep');
+    }
+    if (aim) {
+      input.copy(aim);
+      want = life.alert ? 1.8 : life.dash ? 2.7 : 0.9;
+    }
+  }
   if (input.lengthSq()) {
     const da = angle(Math.atan2(input.x, input.z) - me.yaw),
       rate = me.v > 1.6 ? 7 : 8.5;
@@ -798,6 +839,7 @@ function step(dt) {
     D => {
       if (!D.want) snd.door(D.type, 'shut');
     },
+    want > 0.25,
   );
   // body is a capsule: keep both chest and rump clear of walls
   for (const [o, r] of BODY) keepOut(o, r, 0.31);
@@ -832,7 +874,20 @@ function step(dt) {
   } else me.p.y = damp(me.p.y, g, stairs !== undefined ? 40 : g > me.p.y ? 16 : 13, dt);
   me.p.x = clamp(me.p.x, -15, 15);
   me.p.z = Math.min(me.p.z, 17);
+  life.bump(me, dt);
+  // The pose follows the compressed fabric. Keep the collision surface stable.
+  me.sink = damp(
+    me.sink || 0,
+    !me.air &&
+      anim.pose.lie > 0.1 &&
+      world.B.spots.some(s => ['nap', 'bed'].includes(s.kind) && me.p.distanceTo(tmp.fromArray(s.p)) < 0.42)
+      ? 0.018 * anim.pose.lie
+      : 0,
+    10,
+    dt,
+  );
   pos.copy(me.p);
+  pos.y -= me.sink;
   charlie.group.rotation.y = me.yaw;
 
   // ball
@@ -842,25 +897,35 @@ function step(dt) {
     charlie.bones.jaw.updateWorldMatrix(true, false);
     ball.position.set(0, -0.019, 0.046).applyMatrix4(charlie.bones.jaw.matrixWorld);
   } else {
-    bv.y -= 9.8 * dt;
-    ball.position.addScaledVector(bv, dt);
-    const f = world.ground(ball.position.x, ball.position.z, ball.position.y, 0, 0.02) + 0.03;
-    if (ball.position.y < f) {
-      ball.position.y = f;
-      bv.y = Math.abs(bv.y) > 0.5 ? -bv.y * 0.62 : 0;
-      const k = Math.exp(-dt * (bv.y ? 3 : 1.3));
-      bv.x *= k;
-      bv.z *= k;
+    // Keep a fast throw from skipping across thin door leaves between frames.
+    const slices = clamp(Math.ceil((bv.length() * dt) / 0.025), 1, 16),
+      sub = dt / slices;
+    for (let j = 0; j < slices; j++) {
+      bv.y -= 9.8 * sub;
+      ball.position.addScaledVector(bv, sub);
+      const f = world.ground(ball.position.x, ball.position.z, ball.position.y, 0, 0.02) + 0.03;
+      if (ball.position.y < f) {
+        ball.position.y = f;
+        const floor = world.surface(ball.position.x, ball.position.z, f - 0.03),
+          soft = floor === 'grass' || floor === 'mat';
+        if (bv.y < -0.6) snd.at('bounce', ball.position, Math.min(1, -bv.y * 0.32) * (soft ? 0.35 : 1));
+        bv.y = Math.abs(bv.y) > 0.5 ? -bv.y * (soft ? 0.31 : floor === 'wood' ? 0.54 : 0.62) : 0;
+        const k = Math.exp(-sub * (soft ? 4.8 : bv.y ? 3 : floor === 'wood' ? 1.65 : 1.3));
+        bv.x *= k;
+        bv.z *= k;
+      }
+      tmp.copy(ball.position);
+      world.collide(tmp, ball.position.y - 0.03, 0.03, 0.06, 0.02);
+      if (tmp.x !== ball.position.x) bv.x = -bv.x * 0.55;
+      if (tmp.z !== ball.position.z) bv.z = -bv.z * 0.55;
+      ball.position.x = tmp.x;
+      ball.position.z = tmp.z;
+      ball.rotation.x += (bv.z * sub) / 0.03;
+      ball.rotation.z -= (bv.x * sub) / 0.03;
+      life.rebound(ball.position, bv);
     }
-    tmp.copy(ball.position);
-    world.collide(tmp, ball.position.y - 0.03, 0.03, 0.06, 0.02);
-    if (tmp.x !== ball.position.x) bv.x = -bv.x * 0.55;
-    if (tmp.z !== ball.position.z) bv.z = -bv.z * 0.55;
-    ball.position.x = tmp.x;
-    ball.position.z = tmp.z;
-    ball.rotation.x += (bv.z * dt) / 0.03;
-    ball.rotation.z -= (bv.x * dt) / 0.03;
     tmp.set(me.p.x + Math.sin(me.yaw) * 0.17, me.p.y + 0.1, me.p.z + Math.cos(me.yaw) * 0.17);
+
     if (grabWait < 0 && tmp.distanceTo(ball.position) < 0.17 + Math.min(0.08, me.v * 0.028)) {
       held = true;
       anim.hold = true;
@@ -1111,19 +1176,27 @@ function step(dt) {
     const real = Math.hypot(me.p.x - wasX, me.p.z - wasZ) / dt;
     me.real = damp(me.real ?? 0, Math.min(me.v, real * 1.15 + 0.02), 14, dt);
   } // legs follow the ground he really covers
+  life.update(dt, me, cam, ball.position, held, started, anim);
+  charlie.fur.uniforms.uWet.value = life.wet;
+  sun.intensity = (0.18 + 0.82 * U.daylight.value.x) * (life.rain ? 0.48 : 1);
   anim.update(dt, {
+    focus: life.focus,
+    alert: life.alert,
     speed: me.real,
     turn,
     air: me.air,
     vy: me.vy,
-    heightAt: (x, z) => world.ground(x, z, me.p.y + (stairs !== undefined ? 0.14 : 0)),
+    heightAt: (x, z) => world.ground(x, z, me.p.y + (stairs !== undefined ? 0.14 : 0)) - me.sink,
     stairs: stairs !== undefined,
     camYaw: cy,
     camPitch: cpi,
     portrait,
   });
   const sf = world.surface(me.p.x, me.p.z, me.p.y);
-  for (const i of anim.steps) snd.step(sf, me.v);
+  for (const i of anim.steps) {
+    snd.step(sf, me.v);
+    if (i === 0 && me.v > 1.3) snd.at('tag', me.p);
+  }
   snd.update(dt, anim.pant, world.inside(me.p), anim.pose.sleep);
 
   // light on Charlie
@@ -1153,8 +1226,8 @@ function step(dt) {
     out = !world.inside(cam.position),
     wantE = out ? 0.53 + 0.27 * shade : clamp(1.5 / Math.pow(Math.max(lum, 0.08), 0.62), 0.6, 3);
   expo = first ? wantE : damp(expo, wantE, 1.8, dt);
-  renderer.toneMappingExposure = expo * EX;
-  charlie.fur.uniforms.uExpo.value = expo * EX;
+  renderer.toneMappingExposure = expo * EX * life.exposure;
+  charlie.fur.uniforms.uExpo.value = renderer.toneMappingExposure;
   tmp.copy(me.p).lerp(cam.position, 0.2);
   const tx = (SE * 2) / TIER.shadow,
     S3 = sun.shadow.camera;
@@ -1213,6 +1286,10 @@ function idle(dt) {
   else if (r < 0.42 && !held) rest('sniff', 3);
   else if (r < 0.58) anim.play('bow', 1.8);
   else if (r < 0.72) anim.play('shake', 1.1);
+  else if (r >= 0.95 && !held) {
+    rest('sit', 3.2);
+    anim.play('scratch', 2.5);
+  } else if (r >= 0.9 && !held) anim.play('yawn', 2.1);
   else if (r < 0.9 && !held) anim.play('lick', 0.8);
 }
 const inGarage = () => me.p.x < gx(686) && me.p.x > gx(80) && me.p.z > gz(1262) && me.p.z < gz(1890) && me.p.y < 1;
@@ -1228,7 +1305,7 @@ function draw(dt) {
     dt,
     world.sunDir,
     world.sunE,
-    me.air ? me.p.y - 2 : me.p.y + Math.min(0, ...anim.legY) - 0.004,
+    me.air ? me.p.y - 2 : pos.y + Math.min(0, ...anim.legY) - 0.004,
     cam,
     ph,
   );
@@ -1270,6 +1347,7 @@ function draw(dt) {
     );
   }
   wasOn = on;
+  ao.u.uPhoto.value = +snaps.on();
   composer.render();
 }
 
@@ -1300,6 +1378,8 @@ renderer.toneMapping = TM;
 prog(1);
 charlie.fur.uniforms.uSolid.value = charlie.solid.value = 0;
 window.G = {
+  life,
+  ball,
   wayUp,
   pace,
   composer,
@@ -1327,7 +1407,7 @@ if (TEST) {
       Q.get('hold')
         .split(',')
         .forEach(k => keys.add(k));
-    if (i === 5 && Q.has('act')) press(Q.get('act'));
+    if (i === 5 && Q.has('act')) Q.get('act').split(',').forEach(press);
     step(1 / 60);
     view.touched = 9;
     if (i > n - 25) charlie.commit(1 / 60, world.sunDir, world.sunE, me.air ? me.p.y - 2 : me.p.y, cam, innerHeight);
@@ -1388,6 +1468,8 @@ if (TEST) {
     }
     $('newday').onclick = () => {
       day.reset();
+      life.dinner = 1;
+      life.meal = '';
       hunt = (hunt + 1) % HUNTS.length;
       HUNTS[hunt].forEach(([x, z, y = 0], i) => {
         treats[i].position.set(x, world.ground(x, z, y + 0.1) + 0.003, z);

@@ -134,5 +134,49 @@ func run() -> void:
 	await w(1500)
 	check("saves a photo", DirAccess.get_files_at(dir).size() == had + 1)
 	await tap(KEY_P)
+	# Check each new interaction in a running world, with saving still disabled.
+	game.held = false
+	game.anim.hold = false
+	game.fetching = false
+	game.v = 0
+	tp(.82,4.73,0,PI)
+	var start: Vector3 = game.life.actors.vacuum.position
+	for k: Key in [KEY_N,KEY_N,KEY_I,KEY_J,KEY_M,KEY_R,KEY_U,KEY_2,KEY_1,KEY_Y]:
+		await tap(k)
+	await w(1050)
+	var life := game.life
+	check("switches and midnight",life.phase==2 and life.lamps and life.tv and life.running and life.blinds and life.rain)
+	check("cupboard opens",life.actors.cupboard.rotation.y < -1.3)
+	check("vacuum moves",life.actors.vacuum.position.distance_to(start)>.05)
+	check("listens for the doorbell",life.autonomous and life.alert>0 and life.focus!=null)
+	await hold([KEY_A],100)
+	check("steering interrupts roaming",life.rest>3)
+	await tap(KEY_1)
+	for k: Key in [KEY_N,KEY_N,KEY_I,KEY_M]: await tap(k)
+	game.v = 0
+	tp(-1,-14.1,-.12,PI)
+	await w(950)
+	check("bird flies and rain wets the coat",life.flight>0 and life.wet>.1)
+	await shot("rain")
+	await tap(KEY_R)
+	await tap(KEY_X)
+	await w(1400)
+	check("shakes off water",life.wet<.05)
+	tp(-3.81,-3.49,0,PI)
+	await w(200)
+	await tap(KEY_E)
+	await w(3300)
+	check("dinner disappears",life.meal=="eat" and life.dinner==0)
+	tp(-3.53,-3.49,0,PI)
+	await w(200)
+	await tap(KEY_E)
+	await w(450)
+	check("drinks from water bowl",life.meal=="drink" and game.eating>0)
+	await w(2900)
+	game.ball.position = game.p+Vector3(0,.03,-.22)
+	game.bv = Vector3.ZERO
+	await tap(KEY_K)
+	await w(170)
+	check("nudges ball",game.ball.position.distance_to(game.p)>.35)
 	print("finished, wrong: ", bad)
 	get_tree().quit(mini(bad, 1))

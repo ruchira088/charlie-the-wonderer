@@ -180,12 +180,14 @@ export function buildHouse() {
       if (o.k !== 'louvre' && !o.noblind) {
         const d = o.drop ?? 0.26;
         P('pendant', o.a - 0.05, o.b + 0.05, o.y1 - 0.02, o.y1 + 0.09, inside * (t / 2 + 0.05), 0.1);
+        const firstShade = B.quads.length;
         P(o.dark ? 'blinddark' : 'blind', o.a, o.b, o.y1 - d, o.y1, inside * (t / 2 + 0.055), 0.003);
-        P('pendant', o.a, o.b, o.y1 - d - 0.022, o.y1 - d, inside * (t / 2 + 0.055), 0.012);
+        P('blindrail', o.a, o.b, o.y1 - d - 0.022, o.y1 - d, inside * (t / 2 + 0.055), 0.012);
         if (!o.dark) {
-          P('white', o.a, o.b, o.y1 - d - 0.15, o.y1, inside * (t / 2 + 0.03), 0.002);
-          P('pendant', o.a, o.b, o.y1 - d - 0.165, o.y1 - d - 0.15, inside * (t / 2 + 0.03), 0.01);
+          P('blindback', o.a, o.b, o.y1 - d - 0.15, o.y1, inside * (t / 2 + 0.03), 0.002);
+          P('blindrail', o.a, o.b, o.y1 - d - 0.165, o.y1 - d - 0.15, inside * (t / 2 + 0.03), 0.01);
         }
+        for (let i = firstShade; i < B.quads.length; i++) B.quads[i].shadeTop = o.y1;
       }
       if (o.y0 > fl + 0.15) P('trim', o.a - 0.04, o.b + 0.04, o.y0 - 0.03, o.y0, inside * (t / 2 + 0.012), 0.05);
     }

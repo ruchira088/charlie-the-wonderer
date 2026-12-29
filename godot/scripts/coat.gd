@@ -8,6 +8,7 @@ const BUNDLE := 64 ## hairs per drawn instance
 const DIM := Vector3i(96, 128, 160)
 const NB := 30
 
+var wet := 0.0
 var pack: Pack
 var strands: int
 var guides: int
@@ -247,7 +248,7 @@ func commit(dt: float, xf: Transform3D, rows: PackedFloat32Array, cones: PackedF
 		var q := ib * a
 		f.append_array([q.x, q.y, q.z, 0])
 	var s := ib * sun
-	f.append_array([s.x, s.y, s.z, 0, floor_y, -1.0 if reset > 0 or fresh > 0 or paused else float(turn), 1.0 if reset > 0 else 0.0, 1.0 if coat else 0.0])
+	f.append_array([s.x, s.y, s.z, wet, floor_y, -1.0 if reset > 0 or fresh > 0 or paused else float(turn), 1.0 if reset > 0 else 0.0, 1.0 if coat else 0.0])
 	var half := reset == 0 and fresh == 0 and not paused
 	fresh = maxi(0, fresh - 1)
 	turn = 1 - turn

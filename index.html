@@ -124,6 +124,12 @@
         gap: 3px 12px;
         font-size: 13px;
       }
+      @media (max-height: 550px) {
+        #keys {
+          grid-template-columns: auto auto auto auto;
+          font-size: 11px;
+        }
+      }
       #keys b {
         font-weight: 650;
         text-align: right;
@@ -413,6 +419,9 @@
         right: max(16px, env(safe-area-inset-right));
         bottom: calc(max(24px, env(safe-area-inset-bottom)) + 192px);
         width: 240px;
+        max-height: min(55dvh, 425px, calc(100dvh - 250px));
+        overflow-y: auto;
+        touch-action: pan-y;
         background: #1c1a18cc;
         border-radius: 18px;
         padding: 10px;
@@ -443,6 +452,7 @@
           bottom: 26px;
         }
         .touch #more {
+          max-height: calc(100dvh - 74px);
           bottom: 24px;
           right: 176px;
         }
@@ -566,7 +576,9 @@
       ><b>L</b><span>things to do</span><b>F</b><span>up on back legs</span><b>B</b><span>bark</span><b>C / Z</b
       ><span>sit / lie down</span><b>X / Q</b><span>shake / spin</span><b>O</b><span>change outfit</span><b>V</b
       ><span>camera view</span><b>P</b><span>take a photo</span><b>Drag</b><span>look around</span><b>Scroll</b
-      ><span>closer / further</span><b>H</b><span>hide this list</span>
+      ><span>closer / further</span><b>1 / 2</b><span>roam / cupboard</span><b>K / Y</b><span>nudge / doorbell</span
+      ><b>R / N</b><span>rain / time</span><b>I / U</b><span>lights / blinds</span><b>J / M</b><span>TV / vacuum</span
+      ><b>H</b><span>hide this list</span>
     </div>
     <div id="hint" class="hud"><b>H</b>controls</div>
     <div id="treats" class="hud"></div>
@@ -585,9 +597,12 @@
       ><button data-k="space">Jump</button><button id="moreBtn">More</button><button data-k="l">To do</button>
     </div>
     <div id="more" hidden>
-      <button data-k="c">Sit</button><button data-k="z">Lie down</button><button data-k="x">Shake</button
-      ><button data-k="q">Spin</button><button data-k="f">Stand up</button><button data-k="o">Outfit</button
-      ><button data-k="v">Camera</button><button data-k="p">Photo</button>
+      <button data-k="goroam">Roam</button><button data-k="cup">Cupboard</button><button data-k="k">Nudge</button
+      ><button data-k="n">Time</button><button data-k="r">Rain</button><button data-k="i">Lights</button
+      ><button data-k="j">TV</button><button data-k="u">Blinds</button><button data-k="m">Vacuum</button
+      ><button data-k="y">Doorbell</button> <button data-k="c">Sit</button><button data-k="z">Lie down</button
+      ><button data-k="x">Shake</button><button data-k="q">Spin</button><button data-k="f">Stand up</button
+      ><button data-k="o">Outfit</button><button data-k="v">Camera</button><button data-k="p">Photo</button>
     </div>
     <div id="photobar"><button id="snap">Save photo</button><button id="unphoto">Done</button></div>
     <div id="shutter"></div>

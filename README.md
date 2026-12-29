@@ -44,25 +44,51 @@ npm run godot-app            # makes "godot/build/Charlie at Home.app"
 
 ## Controls
 
-| Key            | What Charlie does         |
-| -------------- | ------------------------- |
-| WASD or arrows | walk                      |
-| Shift          | zoomies                   |
-| Space          | jump up on things         |
-| E              | doors, beds, bowls        |
-| G              | sniff out treats          |
-| T              | chase the ball            |
-| F              | up on his back legs       |
-| B              | bark                      |
-| C / Z          | sit / lie down            |
-| X / Q          | shake / spin              |
-| O              | change outfit             |
-| V              | change the camera         |
-| P              | take a photo              |
-| L              | things to do              |
-| H              | show or hide the controls |
+| Key            | What Charlie does                         |
+| -------------- | ----------------------------------------- |
+| WASD or arrows | walk                                      |
+| Shift          | zoomies                                   |
+| Space          | jump up on things                         |
+| E              | doors, beds, bowls                        |
+| G              | sniff out treats                          |
+| T              | chase the ball                            |
+| F              | up on his back legs                       |
+| B              | bark                                      |
+| C / Z          | sit / lie down                            |
+| X / Q          | shake / spin                              |
+| O              | change outfit                             |
+| V              | change the camera                         |
+| P              | take a photo                              |
+| L              | things to do                              |
+| H              | show or hide the controls                 |
+| K              | nudge a nearby or carried ball            |
+| 1              | turn roaming on or off                    |
+| 2              | open or close the kitchen island cupboard |
+| Y              | ring the front doorbell                   |
+| M              | start or stop the robot vacuum            |
+| N              | change the time of day                    |
+| R              | toggle rain                               |
+| I / U          | switch the lights / raise or lower blinds |
+| J              | switch the theatre TV on or off           |
 
 Drag to look around and scroll to move closer or further away. On a phone, use the stick and the buttons.
+
+### Things to try
+
+- On a phone, tap **More** and swipe up for the second half of the controls.
+- Start in the hallway, switch on **Roam** and ring the doorbell. Charlie investigates nearby sounds and toys in short trips. Steering interrupts him immediately. He avoids drops and stops at obstacles. Toggle Roam off for full manual control.
+- Try nudging the ball across the tiles and then on the lawn. Bump the loose cushion by the dog bed or the low stool in the living area. A closing swing door can be pushed back open.
+- Visit the bowls beside the kitchen island. Dinner visibly empties, while drinking sends ripples across the water. The next meal refills the bowl.
+- Try rain in the garden, then go inside and shake dry. The coat gets darker and heavier outside. Listen for the rain through the glass door.
+- A day lasts 24 minutes of play. **Time** cycles through golden hour, midnight, sunrise, noon and back to the moving clock. Try the lights and TV at midnight. Lighting combines the existing daytime bake with changing live shadows, colour and exposure.
+
+The moving objects, weather, clock and roaming settings reset on launch. Game progress still saves separately.
+
+### Checking these interactions
+
+With the development server running and phone files generated, run `node tools/check-living.mjs` in a second terminal. It runs desktop and touch tests in Chrome. On Mac, run `mkdir -p /tmp/charlie-play && godot --path godot -- --play /tmp/charlie-play` to exercise the same controls and the full game. Neither test writes over the player's saved round.
+
+After edits to the shared models or material effects in `src/world/visitors.js` or `src/world/life.js`, refresh an already built Mac project with `node tools/godot/export.mjs world` followed by `npm run godot-app`.
 
 ## Deploying
 

@@ -1,4 +1,9 @@
 #include "house.gdshaderinc"
+global uniform vec4 looseA;
+global uniform vec4 looseB;
+global uniform vec4 contact;
+global uniform vec4 household;
+global uniform vec4 daylight;
 #ifdef MAP
 uniform sampler2D lightmap : filter_linear, repeat_disable;
 #endif
@@ -34,8 +39,12 @@ void vertex() {
 		v_world = VERTEX;
 	}
 #endif
+#if !defined(CUBE)
+	VERTEX = reactAt(VERTEX,UV,contact,household,clock);
+#endif
 }
 void fragment() {
+	if ((CAMERA_VISIBLE_LAYERS & GHOST) != 0u && v_world.y < mirror_level+.008) discard;
 #ifdef CUTS
 	if (dissolved(v_world, FRAGCOORD.xy)) discard;
 #endif
@@ -127,6 +136,15 @@ void fragment() {
 #ifdef SHEEN
 	EMISSION += al * gE * .16 * pow(1. - clamp(dot(n, VIEW), 0., 1.), 3.);
 #endif
+#ifdef PAVEMENT
+	ro = mix(ro,.18,daylight.z);
+	al *= 1.-.3*daylight.z;
+#endif
+	gE *= mix(vec3(.54,.65,1.),vec3(1.),daylight.x) * mix(vec3(1.),vec3(1.25,.87,.63),daylight.y);
+	EMISSION += roomGlow(v_world,al,daylight,household,clock);
+#ifdef POLISHED
+	gE *= softShadow(v_world,looseA,looseB);
+#endif
 	IRRADIANCE = vec4(gE * .3183, 1.);
 	ALBEDO = al;
 	v_albedo = al;
@@ -143,7 +161,7 @@ void fragment() {
 		CLEARCOAT_ROUGHNESS = .25;
 	}
 #ifdef POLISHED
-	if (mirror_on > 0. && abs(v_world.y) < .02 && (CAMERA_VISIBLE_LAYERS & GHOST) == 0u) {
+	if (mirror_on > 0. && abs(v_world.y-mirror_level) < .02 && (CAMERA_VISIBLE_LAYERS & GHOST) == 0u) {
 		EMISSION += polish(SCREEN_UV, n, wn, VIEW, ro);
 		SPECULAR = 0.;
 	} else SPECULAR *= .5;

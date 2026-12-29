@@ -73,3 +73,31 @@ clock={
 "type": "float",
 "value": 0.0
 }
+contact={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+household={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+daylight={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+coat_state={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+mirror_level={
+"type": "float",
+"value": 0.0
+}
+looseA={
+"type": "vec4",
+"value": Vector4(99, 99, 99, 99)
+}
+looseB={
+"type": "vec4",
+"value": Vector4(99, 99, 99, 99)
+}

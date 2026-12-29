@@ -9,6 +9,7 @@ uniform float half_width = .000085;
 varying vec3 v_room;
 varying vec3 v_sun;
 
+global uniform vec4 coat_state;
 void vertex() {
 	int s = INSTANCE_ID * 64 + int(VERTEX.z + .5), i = int(VERTEX.y + .5);
 	float side = VERTEX.x, t = float(i) / 9.;
@@ -29,8 +30,8 @@ void vertex() {
 		if (wide > 0.) wide = max(wide * mix(1.12, .10, thin), abs(px) * .25 * mix(1., .3, smoothstep(.7, 1., t)));
 		VERTEX = mv.xyz + across * side * wide;
 		NORMAL = normalize(M * texelFetch(roots, ivec2(s % 4000, s / 4000), 0).xyz);
-		v_room = room.rgb;
-		v_sun = texelFetch(lit_sun, at + ivec2(i, 0), 0).rgb;
+		v_room = room.rgb*(1.-.25*coat_state.x);
+		v_sun = (1.-.25*coat_state.x)*texelFetch(lit_sun, at + ivec2(i, 0), 0).rgb;
 	}
 }
 void fragment() {

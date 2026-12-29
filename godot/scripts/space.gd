@@ -123,6 +123,7 @@ func base(x: float, z: float, y: float) -> float:
 	return -.12
 
 func surface(x: float, z: float, y: float) -> String:
+	if absf(y)<.06 and ((absf(x-gx(917))<.43 and absf(z-gz(1962))<.25) or (absf(x-gx(470))<.31 and absf(z-gz(905))<.17)): return "mat"
 	if y > 2.5: return "wood"
 	if y < -.05: return "grass" if _in(x, z, -7.6, -16.65, 6.55, -13.35) or _in(x, z, gx(1040), gz(2175), 6.95, 12.6) else "stone"
 	return "tile"

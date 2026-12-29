@@ -68,10 +68,13 @@ export function touchControls(press) {
   });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, end);
   for (const b of document.querySelectorAll('[data-k]'))
-    tap(b, () => {
-      press(b.dataset.k);
-      if (b.closest('#more')) $('more').hidden = true;
-    });
+    if (b.closest('#more')) {
+      // A swipe must scroll the menu without firing the button under the finger.
+      b.addEventListener('click', () => {
+        press(b.dataset.k);
+        $('more').hidden = true;
+      });
+    } else tap(b, () => press(b.dataset.k));
   tap($('moreBtn'), () => {
     $('more').hidden = !$('more').hidden;
   });
@@ -79,7 +82,7 @@ export function touchControls(press) {
   addEventListener(
     'touchmove',
     e => {
-      if (!e.target.closest?.('#todo')) e.preventDefault();
+      if (!e.target.closest?.('#todo, #more')) e.preventDefault();
     },
     { passive: false },
   );

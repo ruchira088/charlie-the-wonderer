@@ -4,6 +4,19 @@ extends Node
 
 const RATE := 44100
 var clips := {}
+var indoors := false
+var spatial: Array[AudioStreamPlayer3D] = []
+var cursor := 0
+
+func at(key: String, point: Vector3, gain := 1.) -> void:
+	var player := spatial[cursor]
+	cursor = (cursor+1)%spatial.size()
+	player.global_position = point
+	player.stream = clips[key]
+	player.attenuation_filter_cutoff_hz = 5500 if indoors and key=="car" else 15000
+	player.volume_db = linear_to_db(maxf(.001,gain))
+	player.play()
+
 var players: Array[AudioStreamPlayer] = []
 var next := 0
 var pant_t := 0.0
@@ -12,6 +25,21 @@ var breath_in := false
 
 func _ready() -> void:
 	seed(7)
+	for i in 12:
+		var player := AudioStreamPlayer3D.new()
+		add_child(player)
+		player.unit_size = 3.
+		player.max_distance = 30.
+		spatial.append(player)
+	clips.bounce = _mix(.16,[[230,3,.14,.55,0],[1050,1,.04,.09,0]])
+	clips.lap = _mix(.14,[[850,4,.11,.18,0],[1650,3,.055,.11,.042]])
+	clips.bell = _mix(1.2,[[932,85,.75,1.3,0],[698,75,.8,1.2,.36]])
+	clips.chirp = _bird()
+	clips.motor = _mix(.52,[[220,8,.49,.19,0],[960,1,.5,.034,0]])
+	clips.car = _mix(.58,[[170,1,.56,.42,0]])
+	clips.rain = _mix(.65,[[3400,.55,.64,.09,0]])
+	clips.muffled = _mix(.65,[[620,.6,.64,.036,0]])
+	clips.tag = _mix(.12,[[4800,30,.09,.065,0],[6180,24,.06,.043,.024]])
 	for i in 14:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -132,7 +160,7 @@ func play(n: String, k := 1.0) -> void:
 	p.play()
 
 func step(surface: String, v: float) -> void:
-	play(("grass" if surface == "grass" else "wood" if surface == "wood" else "tile") + str(randi() % 5), .35 + minf(1, v / 2) * .65)
+	play(("grass" if surface in ["grass","mat"] else "wood" if surface == "wood" else "tile") + str(randi() % 5), .35 + minf(1, v / 2) * .65)
 
 func munch() -> void:
 	play("munch%d" % (randi() % 5))

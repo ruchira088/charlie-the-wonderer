@@ -20,7 +20,7 @@ export class Sound {
   pause() {
     this.ctx?.suspend().catch(() => {});
   }
-  #burst(f, q, len, g, type = 'bandpass', at = 0) {
+  #burst(f, q, len, g, type = 'bandpass', at = 0, output = this.out) {
     const c = this.ctx,
       s = c.createBufferSource(),
       b = c.createBiquadFilter(),
@@ -33,14 +33,61 @@ export class Sound {
     a.gain.setValueAtTime(0, t);
     a.gain.linearRampToValueAtTime(g, t + Math.min(0.004, len * 0.2));
     a.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    s.connect(b).connect(a).connect(this.out);
+    s.connect(b).connect(a).connect(output);
     s.start(t, Math.random());
     s.stop(t + len + 0.02);
+  }
+  listen(cam, inside) {
+    this.camera = cam;
+    this.inside = inside;
+  }
+  at(name, p, gain = 1) {
+    if (!this.ctx || !this.camera) return;
+    const local = this.camera.worldToLocal(p.clone()),
+      distance = local.length();
+    const pan = this.ctx.createStereoPanner();
+    pan.pan.value = local.x / Math.max(0.5, distance);
+    pan.connect(this.out);
+    const sounds = {
+      bounce: [
+        [230, 3, 0.14, 0.55],
+        [1050, 1, 0.04, 0.09],
+      ],
+      lap: [
+        [850, 4, 0.11, 0.18],
+        [1650, 3, 0.055, 0.11, 0.042],
+      ],
+      bell: [
+        [932, 85, 0.75, 1.3],
+        [698, 75, 0.8, 1.2, 0.36],
+      ],
+      chirp: [
+        [3500, 30, 0.16, 0.26],
+        [4050, 25, 0.14, 0.23, 0.11],
+      ],
+      motor: [
+        [220, 8, 0.49, 0.19],
+        [960, 1, 0.5, 0.034],
+      ],
+      car: [[170, 1, 0.56, 0.42]],
+      rain: [[3400, 0.55, 0.64, 0.09]],
+      muffled: [[620, 0.6, 0.64, 0.036]],
+      tag: [
+        [4800, 30, 0.09, 0.065],
+        [6180, 24, 0.06, 0.043, 0.024],
+      ],
+    };
+    for (const [f, q, len, level, delay = 0] of sounds[name]) {
+      const a = (level * gain) / (1 + 0.17 * distance);
+      this.#burst(f, q, len, a, 'bandpass', delay, pan);
+      if (this.inside && ['bell', 'bounce', 'tag'].includes(name))
+        this.#burst(f, q, len, a * 0.18, 'bandpass', delay + 0.055, pan);
+    }
   }
   step(surface, v) {
     if (!this.ctx) return;
     const k = 0.35 + Math.min(1, v / 2) * 0.65;
-    if (surface === 'grass') this.#burst(900, 0.7, 0.07, 0.035 * k);
+    if (surface === 'grass' || surface === 'mat') this.#burst(900, 0.7, 0.07, 0.035 * k);
     else {
       const f = surface === 'wood' ? 2100 : 3700;
       for (let i = 0; i < 2; i++)

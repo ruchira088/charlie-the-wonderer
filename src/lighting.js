@@ -3,6 +3,11 @@
 import * as THREE from 'three';
 
 export const U = {
+  looseA: { value: new THREE.Vector4() },
+  looseB: { value: new THREE.Vector4() },
+  contact: { value: new THREE.Vector4(0, -5, 0, 0) },
+  household: { value: new THREE.Vector4(1, 0, 0, 0) },
+  daylight: { value: new THREE.Vector4(1, 0, 0, 0) },
   uAmb: { value: Array.from({ length: 6 }, () => new THREE.Vector3(1, 1, 1)) }, // +x -x +y -y +z -z irradiance
   uOcc: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0.01)) },
   uTime: { value: 0 },

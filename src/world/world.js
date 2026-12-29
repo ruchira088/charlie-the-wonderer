@@ -1,5 +1,6 @@
 // Turns the house description plus baked light into renderable meshes.
 import SOLIDS from './solids.js';
+import { effects, response } from './life.js';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { buildHouse, bedHeight, PLAN } from './house.js';
@@ -335,6 +336,33 @@ function patch(mat, def, kind, env, room) {
         `,
       ); // paler underneath
     if (mat.userData.fuzz) fuzz(s, def);
+    const mode = response(mat.name, def);
+    const shared =
+      (mode ? '#define ' + mode + '\n' : '') +
+      'uniform vec4 contact,household,daylight,looseA,looseB; uniform float uTime;\n' +
+      effects;
+    if (mode)
+      s.vertexShader =
+        shared +
+        s.vertexShader.replace(
+          '#include <project_vertex>',
+          'transformed=reactAt(transformed,uv,contact,household,uTime);\n#include <project_vertex>',
+        );
+    s.fragmentShader =
+      shared +
+      s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      outgoingLight *= mix(vec3(.54,.65,1.),vec3(1.),daylight.x) * mix(vec3(1.),vec3(1.25,.87,.63),daylight.y);
+      outgoingLight += roomGlow(vWP,diffuseColor.rgb,daylight,household,uTime);
+      ${def.floor ? 'outgoingLight*=softShadow(vWP,looseA,looseB);' : ''}
+      #include <opaque_fragment>`,
+      );
+    if (mode === 'PAVEMENT')
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.18,daylight.z); diffuseColor.rgb*=1.-.3*daylight.z;',
+      );
     if (def.sheen)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <opaque_fragment>',
@@ -348,6 +376,7 @@ function patch(mat, def, kind, env, room) {
       SOLID.has(mat.name),
       !!room && 1 + (def.metal > 0.9 && def.rough < 0.05),
       def.vary ? def.vary + mat.name : '',
+      response(mat.name, def),
       !!def.floor,
       !!def.sheen,
       !!def.leafy,
@@ -550,7 +579,7 @@ export async function loadWorld(scene, renderer, progress = () => {}) {
         P.set(p, (k * 4 + j) * 3);
         N.set(q.n, (k * 4 + j) * 3);
         let u = (p[ax[0]] / s) * sg,
-          v = (q.n[1] ? -p[ax[1]] : p[ax[1]]) / s;
+          v = q.shadeTop !== undefined ? (p[1] - q.shadeTop) / s : (q.n[1] ? -p[ax[1]] : p[ax[1]]) / s;
         if (grain) {
           const lu = (a * wide) / s,
             lv = (b * tall) / s,
@@ -690,6 +719,27 @@ export async function loadWorld(scene, renderer, progress = () => {}) {
         envMap: skyEnv,
         envMapIntensity: 0.5,
       });
+      // Sliding beads of water on the external panes, never on the stair glass.
+      mt.onBeforeCompile = s => {
+        Object.assign(s.uniforms, U);
+        s.vertexShader =
+          'varying vec3 panePoint;\n' +
+          s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npanePoint=position;');
+        s.fragmentShader =
+          'varying vec3 panePoint;uniform vec4 daylight; uniform float uTime;\n' +
+          s.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            `
+          if(daylight.z>.01 && (abs(panePoint.x)>4.3 || panePoint.z>6.3 || panePoint.z< -9.)){
+            vec2 cell=vec2((panePoint.x+panePoint.z)*26.,panePoint.y*15.);
+            float a=fract(sin(floor(cell.x)*91.3)*4392.);
+            cell.y+=uTime*(.5+a)+a*32.;
+            float bead=1.-smoothstep(.045,.13,length(fract(cell)-vec2(.24+.53*a,.5)));
+            diffuseColor.a+=bead*.24;outgoingLight+=vec3(.22,.29,.35)*bead;
+          }
+          #include <opaque_fragment>`,
+          );
+      };
       if (wet) rooms[r].mats.push(mt);
       const gm = new THREE.Mesh(g, mt);
       gm.renderOrder = 5;
@@ -940,13 +990,17 @@ export async function loadWorld(scene, renderer, progress = () => {}) {
     return n;
   }
   const surface = (x, z, y) =>
-    y > 2.5
-      ? 'wood'
-      : y < -0.05
-        ? inR(x, z, -7.6, -16.65, 6.55, -13.35) || inR(x, z, gx(1040), gz(2175), 6.95, 12.6)
-          ? 'grass'
-          : 'stone'
-        : 'tile';
+    Math.abs(y) < 0.06 &&
+    ((Math.abs(x - gx(917)) < 0.43 && Math.abs(z - gz(1962)) < 0.25) ||
+      (Math.abs(x - gx(470)) < 0.31 && Math.abs(z - gz(905)) < 0.17))
+      ? 'mat'
+      : y > 2.5
+        ? 'wood'
+        : y < -0.05
+          ? inR(x, z, -7.6, -16.65, 6.55, -13.35) || inR(x, z, gx(1040), gz(2175), 6.95, 12.6)
+            ? 'grass'
+            : 'stone'
+          : 'tile';
   const inside = p =>
     p.y > 2.4 ||
     (p.y > -0.5 &&

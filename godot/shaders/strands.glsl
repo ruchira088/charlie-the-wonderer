@@ -34,6 +34,9 @@ void main() {
 		vec3 p = vec4(r.xyz, 1.) * M;
 		float arc = t * len;
 		p += swing(S.g01 & 65535u, arc) * w0 + swing(S.g01 >> 16, arc) * w1 + swing(S.g2w & 65535u, arc) * w2;
+		// sun.w carries wetness. Spread tips against the supporting surface.
+		p.y -= .009 * sun.w * t * t;
+		p.xz += normalize(n.xz + vec2(.00001))*.005*t*smoothstep(0.,.007,floor_y+.007-p.y);
 		p.y = max(p.y, floor_y + .0012 + .004 * seed * t);
 		imageStore(points, at + ivec2(int(i), 0), vec4(p, floor(r.w * 255.) + wide));  // shade from the groom and thickness share a number
 	}

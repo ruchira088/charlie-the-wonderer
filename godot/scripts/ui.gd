@@ -15,7 +15,7 @@ const KEYS := [
 	["WASD / arrows", "walk"], ["Shift", "zoomies"], ["Space", "jump up on things"], ["E", "doors, beds, bowls"],
 	["G", "sniff out treats"], ["T", "throw the ball"], ["L", "things to do"], ["F", "up on back legs"], ["B", "bark"],
 	["C / Z", "sit / lie down"], ["X / Q", "shake / spin"], ["O", "change outfit"], ["V", "camera view"],
-	["P", "take a photo"], ["Drag", "look around"], ["Scroll", "closer / further"], ["H", "hide this list"], ["Esc", "quit"],
+	["P", "take a photo"], ["Drag", "look around"], ["Scroll", "closer / further"], ["1 / 2","roam / cupboard"], ["K / Y", "nudge / doorbell"], ["N / R","time / rain"], ["I / U","lights / blinds"], ["J / M","TV / vacuum"], ["H", "hide this list"], ["Esc", "quit"],
 ]
 var got := {}
 var hud := Control.new()
@@ -101,7 +101,7 @@ func _pin(c: Control, preset: Control.LayoutPreset, margin: float) -> void:
 	c.grow_vertical = [Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN][int(c.anchor_top * 2)]
 
 func _ready() -> void:
-	k = maxf(1, DisplayServer.screen_get_scale())
+	k = minf(maxf(1, DisplayServer.screen_get_scale()), get_viewport().get_visible_rect().size.y / 570.)
 	got = Save.read("day", {})
 	add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

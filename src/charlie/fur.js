@@ -21,7 +21,7 @@ const VERT = shadow => /* glsl */ `
 #endif
   uniform vec4 uB[NB * 6];  // for each bone the three rows of its matrix, first now and then a moment ago
   uniform float uTime, uFloor, uWidth, uPx, uWind, uCut;
-  uniform float uCoat;
+  uniform float uCoat,uWet;
   out vec3 vCol;
   out vec3 vT;
   out vec3 vN;
@@ -65,6 +65,8 @@ const VERT = shadow => /* glsl */ `
                   cos(uTime * 1.3 + P.z * 19. + seed * 1.5)) *
              uWind * misc.y * t * t;
     P += w;
+    P.y -= .009*uWet*t*t;
+    P.xz+=normalize(T.xz + vec2(.00001))*.005*t*smoothstep(0.,.007,uFloor+.007-P.y);
     P.y = max(P.y, uFloor + .0015 + .004 * seed * t);
     vec3 N = normalize(vec4(rootN, 0.) * A);
     float prof = mix(1., .06, t * sqrt(t)) * smoothstep(-.02, .1, t + .06);
@@ -85,6 +87,7 @@ const VERT = shadow => /* glsl */ `
     P += S * side * half_;
     vCol = col.a > .55 ? mix(col.rgb, vec3(.47, .345, .255), (1. - col.a) * 2.5 * .7 * smoothstep(.3, 1., t))
                        : col.rgb;
+    vCol *= 1.-uWet*(.08+.08*seed);
     vT = T;
     vN = N;
     vW = P;
@@ -252,6 +255,7 @@ export function makeFur(data, boneRows) {
     uB: { value: boneRows },
     uBoxLo: { value: new THREE.Vector3(...(meta.box?.[0] || [])) },
     uBoxSize: { value: new THREE.Vector3(...(meta.box?.[1] || [])) },
+    uWet: { value: 0 },
     uFloor: { value: 0 },
     uSolid: { value: 1 },
     uExpo: { value: 1 },

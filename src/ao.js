@@ -29,6 +29,7 @@ export class AOPass extends Pass {
       uK: { value: 1.4 },
       uShow: { value: 0 },
       uSoft: { value: 0.00062 },
+      uPhoto: { value: 0 },
       uBox: { value: new THREE.Vector4(0, 0, 0, 1) },
     });
     const head = `
@@ -147,7 +148,7 @@ export class AOPass extends Pass {
           head +
           `
             uniform sampler2D tC, tB;
-            uniform float uK, uShow, uSoft;
+            uniform float uK, uShow, uSoft, uPhoto;
             uniform vec4 uBox;
             // Fur is softened a touch: single hairs melt into locks, and fine tips fade into whatever is behind them. Eyes,
             // nose, collar and tag lie at the same depth as the fur but are not fur, so they are left out and stay crisp.
@@ -190,6 +191,17 @@ export class AOPass extends Pass {
               vec4 c = texture2D(tC, vUv);
               float z = lin(texture2D(tD, vUv).x), a = 0., w = 1e-4;
               if (all(lessThan(abs(vUv - uBox.xy), vec2(uBox.z / uP.z, uBox.z)))) c = fur(c, z);
+              if(uPhoto>.5 && z > uBox.w+.35){
+                float radius=smoothstep(.35,2.6,z-uBox.w)*.005;
+                vec3 sum=c.rgb;
+                float count=1.;
+                for(int j=1;j<=12;j++){
+                  float a=float(j)*2.4;
+                  vec2 uv=clamp(vUv+radius*sqrt(float(j)/12.)*vec2(cos(a)/uP.z,sin(a)),.001,.999);
+                  if(lin(texture2D(tD,uv).x)>uBox.w+.3){sum+=texture2D(tC,uv).rgb;count+=1.;}
+                }
+                c.rgb=sum/count;
+              }
               ivec2 M = textureSize(tB, 0) - 1;
               vec2 g = gl_FragCoord.xy * .5 - .5;
               ivec2 G = ivec2(floor(g));

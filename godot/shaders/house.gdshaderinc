@@ -8,6 +8,7 @@ global uniform vec4 haze;
 global uniform float clock;
 global uniform sampler2D floor_mirror : filter_linear, repeat_disable;
 global uniform float mirror_on;
+global uniform float mirror_level;
 const uint GHOST = 16u;  // only the floor mirror's camera sees this layer
 uniform vec3 color = vec3(1.);
 uniform float rough = .8;

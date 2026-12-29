@@ -127,7 +127,7 @@ func toggle(D: Door, p: Vector3, delay := 0.0) -> void:
 		D.side = away if a > .95 or a >= m[1 if away < 0 else 0] else -away
 
 ## returns the doors that have just finished moving
-func update(dt: float, pts: Array, y: float, r: float) -> Array[Door]:
+func update(dt: float, pts: Array, y: float, r: float, pushing := false) -> Array[Door]:
 	var done: Array[Door] = []
 	for D in list:
 		if D.k == D.want: continue
@@ -147,6 +147,7 @@ func update(dt: float, pts: Array, y: float, r: float) -> Array[Door]:
 					var n := near(l, q.x, q.y).x
 					if n < r + l.th + .03 and (D.d.type == "roll" or n < near(before[i], q.x, q.y).x): hit = true
 			if hit:
+				if pushing and D.d.type=="swing" and was>.05: D.want = 1
 				D.k = was
 				_pose(D)
 				continue

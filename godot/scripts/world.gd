@@ -43,6 +43,7 @@ func shader(base: String, mode: String, defs: Array) -> Shader:
 		var s := Shader.new()
 		var code := "shader_type spatial;\nrender_mode %s;\n" % mode
 		for d: String in defs: code += "#define %s\n" % d
+		if base == "room": code += data.effects + "\n"
 		s.code = code + "#include \"res://shaders/%s.gdshaderinc\"\n" % base
 		shaders[key] = s
 	return shaders[key]
@@ -57,6 +58,7 @@ func material(name: String, kind: String, own := "", pile := false) -> ShaderMat
 	if mats.has(key): return mats[key]
 	var d: Dictionary = data.mats[name]
 	var defs := [kind, "SHINE " + (".24" if d.out else ".55")]
+	if data.responses[name] != "": defs.append(data.responses[name])
 	if d.out: defs.append("OUTSIDE")
 	if d.get("floor"): defs.append("POLISHED")
 	if not d.solid and kind != "CUBE": defs.append("CUTS")

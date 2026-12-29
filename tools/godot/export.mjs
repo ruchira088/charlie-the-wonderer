@@ -2,6 +2,8 @@
 //   node tools/godot/export.mjs            everything
 //   node tools/godot/export.mjs charlie    only Charlie (after a new coat)
 // The browser game's own code builds it all, so both games always show the same house and the same dog.
+import { visitors } from '../../src/world/visitors.js';
+import { effects, response } from '../../src/world/life.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
@@ -165,7 +167,7 @@ async function exportWorld() {
         P.set(p, (k * 4 + j) * 3);
         N.set(q.n, (k * 4 + j) * 3);
         let u = (p[ax[0]] / s) * sg,
-          v = (q.n[1] ? -p[ax[1]] : p[ax[1]]) / s;
+          v = q.shadeTop !== undefined ? (p[1] - q.shadeTop) / s : (q.n[1] ? -p[ax[1]] : p[ax[1]]) / s;
         if (/timber|wenge/.test(name)) {
           const lu = (a * wide) / s,
             lv = (b * tall) / s,
@@ -277,6 +279,7 @@ async function exportWorld() {
       });
     return {
       type: d.type,
+      ext: !!d.ext || d.type === 'slide',
       X: d.X,
       c: d.c,
       a: d.a,
@@ -381,6 +384,14 @@ async function exportWorld() {
     spin = ((at % sky.width) + 0.5) / sky.width - 0.5 - Math.atan2(SUN.dir[2], SUN.dir[0]) / (Math.PI * 2);
 
   pack.save('world', {
+    visitors: Object.fromEntries(
+      Object.entries(visitors()).map(([key, g]) => [
+        key,
+        { ...geometry(pack, g), vc: pack.put(g.attributes.color.array) },
+      ]),
+    ),
+    effects,
+    responses: Object.fromEntries(Object.entries(MATS).map(([n, d]) => [n, response(n, d)])),
     sky: { spin, horizon },
     surfaces,
     panes: pack.put(new Float32Array(panes)),

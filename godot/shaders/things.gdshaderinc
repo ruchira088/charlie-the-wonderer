@@ -21,6 +21,7 @@ void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 }
 void fragment() {
+	if ((CAMERA_VISIBLE_LAYERS & GHOST) != 0u && v_world.y < mirror_level+.008) discard;
 #ifdef CUTS
 	if (dissolved(v_world, FRAGCOORD.xy)) discard;
 #endif
