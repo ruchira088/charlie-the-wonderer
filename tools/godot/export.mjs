@@ -234,6 +234,10 @@ async function exportWorld() {
       for (let i = 0; i < ix.length; i++) I.push(ix[i] + o);
       o += n;
     }
+    // Three.js uploads pictures bottom-up. Godot reads them top-down, including the full gallery atlas.
+    if (name === 'gallery' || name === 'monitor') {
+      for (let i = 1; i < UV.length; i += 2) UV[i] = 1 - UV[i];
+    }
     surfaces.push({
       mat: name,
       zone,

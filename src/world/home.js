@@ -39,8 +39,6 @@ export const ART = {
   brown: [0.8179, 0.5015, 0.9966, 0.7915],
   chilli: [0.5034, 0.1479, 0.7056, 0.3892],
   print: [0.7104, 0.2651, 0.8638, 0.3892],
-  coast: [0.0015, 0.1406, 0.272, 0.2915],
-  game: [0.0015, 0.0029, 0.272, 0.1357],
   tree: [0.2769, 0.0601, 0.479, 0.3599],
   snaps: [0.7104, 0.0044, 0.8638, 0.2603],
   photo: [0.8706, 0.1069, 0.9829, 0.2603],
@@ -374,15 +372,10 @@ export function pieces(B, m) {
     col(P, -w / 2, w / 2, h - 0.06, h, -d / 2, d / 2, Y);
     return P;
   }
-  const monitor = (P, u, y, v, w, h, img, ry = 0, foot = 0.16) => {
+  const monitor = (P, u, y, v, w, h, ry = 0, foot = 0.16) => {
     P('black', rbox(w, h, 0.028, 0.006), u, y + foot + h / 2, v, 0, ry);
     const g = new THREE.PlaneGeometry(w - 0.02, h - 0.02, 3, 3);
-    if (img) {
-      const q = g.attributes.uv,
-        [a, b, c, d] = ART[img];
-      for (let i = 0; i < q.count; i++) q.setXY(i, a + (c - a) * q.getX(i), b + (d - b) * q.getY(i));
-    }
-    P(img ? 'monitor' : 'screen', g, u + Math.sin(ry) * 0.0155, y + foot + h / 2, v + Math.cos(ry) * 0.0155, 0, ry);
+    P('monitor', g, u + Math.sin(ry) * 0.0155, y + foot + h / 2, v + Math.cos(ry) * 0.0155, 0, ry);
     P(
       'black',
       cyl(0.018, 0.018, foot + 0.1, 10),
@@ -903,7 +896,7 @@ export function furnishHome(B, b, m, { gx, gz, ux, uz, F2, dogbed }) {
     picture('pink', gx(1215), 1.78, N, Rear, 0.86, 1.28, 'white', 0.022);
     const dx = gx(1222),
       D = K.liftDesk(dx, N + 0.4, 0, 1.28, 0.66, 0.74);
-    K.monitor(D, 0.1, 0.74, -0.1, 0.6, 0.35, null, 0, 0.15);
+    K.monitor(D, 0.1, 0.74, -0.1, 0.6, 0.35, 0, 0.15);
     K.keyboard(D, 0.06, 0.745, 0.16);
     D('white', rbox(0.09, 0.24, 0.11, 0.02), -0.48, 0.87, -0.02);
     for (const y of [0.82, 0.91]) D('black', cyl(0.03, 0.03, 0.01, 24), -0.48, y, 0.038, PI / 2);
@@ -958,15 +951,12 @@ export function furnishHome(B, b, m, { gx, gz, ux, uz, F2, dogbed }) {
     col(P, -0.96, -0.52, 0.4, 0.73, 0.11, 0.58);
     col(P, 0.68, 0.92, 0, 0.73, 0.24, 0.48);
     col(P, -0.82, -0.66, 0, 0.42, 0.26, 0.42);
-    K.monitor(P, -0.58, 0.757, 0.22, 0.62, 0.37, 'coast', 0.22, 0.22);
-    K.monitor(P, 0.06, 0.757, 0.16, 0.66, 0.37, 'game', 0, 0.22);
-    K.monitor(P, 0.69, 0.757, 0.22, 0.6, 0.37, null, -0.22, 0.22);
+    K.monitor(P, -0.58, 0.757, 0.22, 0.62, 0.37, 0.22, 0.22);
+    K.monitor(P, 0.06, 0.757, 0.16, 0.66, 0.37, 0, 0.22);
+    K.monitor(P, 0.69, 0.757, 0.22, 0.6, 0.37, -0.22, 0.22);
     P('black', rbox(0.34, 0.008, 0.22, 0.003), -0.4, 0.765, 0.42);
     {
-      const g = new THREE.PlaneGeometry(0.31, 0.19),
-        q = g.attributes.uv,
-        [a0, b0, c0, d0] = ART.coast;
-      for (let i = 0; i < 4; i++) q.setXY(i, a0 + (c0 - a0) * q.getX(i), b0 + (d0 - b0) * q.getY(i));
+      const g = new THREE.PlaneGeometry(0.31, 0.19);
       P('black', rbox(0.34, 0.22, 0.008, 0.003), -0.4, 0.875, 0.3, -0.2);
       P('monitor', g, -0.4, 0.875, 0.306, -0.2);
     }
@@ -1806,10 +1796,10 @@ export function furnishHome(B, b, m, { gx, gz, ux, uz, F2, dogbed }) {
     pil(P, 'stripe', -0.6, 0.69, 0.02, -0.42, -0.2, 0, 0.5);
     B.spots.push({ kind: 'nap', p: [ux(455) - 0.52, Y + 0.5, S - 0.62], r: 1.15, label: 'The office sofa' });
     const D = K.liftDesk(ux(402) + 0.1, N + 0.37, 0, 1.2, 0.6, 0.74, 'charcoal', 'white', Y);
-    K.monitor(D, 0.4, 0.74, -0.14, 0.62, 0.36, null, -0.12, 0.3);
+    K.monitor(D, 0.4, 0.74, -0.14, 0.62, 0.36, -0.12, 0.3);
     D('black', rbox(0.32, 0.014, 0.22, 0.004), -0.22, 0.748, 0.04);
     D('black', rbox(0.32, 0.21, 0.008, 0.003), -0.22, 0.85, -0.1, -0.22);
-    D('screen', new THREE.PlaneGeometry(0.3, 0.19), -0.22, 0.85, -0.095, -0.22);
+    D('monitor', new THREE.PlaneGeometry(0.3, 0.19), -0.22, 0.85, -0.095, -0.22);
     for (let i = 0; i < 4; i++)
       D(
         ['mint', 'white', 'navy', 'coral'][i],

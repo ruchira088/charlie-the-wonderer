@@ -112,7 +112,7 @@ export const MATS = {
   bulb: M(null, 1, [0.3, 0.295, 0.3], 0.06, 0.75),
   // from the walk-through video
   gallery: M('gallery', 1, W, 0.7),
-  monitor: M('gallery', 1, W, 0.25, 0, { emit: [1, 1, 1], e: 0.9, emitMap: 1 }),
+  monitor: M('sonoma', 1, W, 0.25, 0, { emit: [1, 1, 1], e: 0.9, emitMap: 1 }),
   sofablue: M('cloth', 0.27, [0.51, 0.56, 0.59], 0.95, 0, { n: 1, sheen: 1 }),
   sofadark: M('cloth', 0.16, [0.27, 0.275, 0.32], 0.95, 0, { n: 1.3, sheen: 1 }),
   creamcloth: M('cloth', 0.27, [0.8, 0.735, 0.64], 0.95, 0, { n: 0.9, sheen: 1 }),
