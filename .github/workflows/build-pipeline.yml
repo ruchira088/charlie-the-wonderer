@@ -139,7 +139,9 @@ jobs:
       - upload
       - prepare-deployment
 
-    environment: Production
+    environment:
+      name: Production
+      url: https://charlie.ruchij.com
 
     if: github.ref == 'refs/heads/main'
 
